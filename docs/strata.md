@@ -1,6 +1,6 @@
 # Strata for Unraid
 
-An Unraid Community Applications template for [Strata](https://github.com/Niko1221/Strata), which runs large mixture-of-experts models on an NVIDIA GPU plus system RAM: Qwen3.8-Flash-Next and its variants, the smaller Qwen3.6-35B-A3B and Ornith-1.5-35B-A3B, Inkling-2-Mini for cards with less memory, and Tencent Hy4-Flash. It serves an OpenAI- and Anthropic-compatible API, a chat page and a live monitor.
+An Unraid Community Applications template for [Strata](https://github.com/Niko1221/Strata), which runs large mixture-of-experts models on an NVIDIA GPU plus system RAM: Qwen3.8-Flash-Next and its variants, Qwen4-35B-A3B, the smaller Qwen3.6-35B-A3B and Ornith-1.5-35B-A3B, inclusionAI Ling-3.2-Air, Inkling-2-Mini for cards with less memory, and Tencent Hy4-Flash. It serves an OpenAI- and Anthropic-compatible API, a chat page and a live monitor.
 
 The template runs Strata's official image, `ghcr.io/niko1221/strata:latest-cuda13`. Report template or Unraid problems in this repository's [issues](https://github.com/williamkunz/unraid-templates/issues), and problems with Strata itself to the [Strata project](https://github.com/Niko1221/Strata/issues).
 
@@ -72,6 +72,32 @@ The number is only a guide: `IQ3_S` is about 3.5 bits, and the Coder's `IQ1_M` i
 
 The `unsloth` RAM figures keep the whole model in memory. With less RAM (from 48 GB, for the 1- to 4-bit sizes) they still run, reading part of the model from the SSD, which is much slower. The 1- to 3-bit sizes are Unsloth's files of 11-04; their RAM figures are worked out from Strata's rule (all the experts plus 16 GB), not published by Strata.
 
+**Qwen4-35B-A3B**, Qwen's newer model (35 billion parameters, 3 billion used per word), added in Strata 0.2.26. Model family `qwen4-35b-a3b`. Strata's own builds are sized by graphics card:
+
+| Model | What it is | Model file | Download with the lookup table | Typical card |
+| --- | --- | ---: | ---: | --- |
+| `Compact` | the smallest | 11.5 GB | 23.0 GB | a 12 to 16 GB card |
+| `Balanced` | the middle build | 22.6 GB | 34.2 GB | a 24 GB card |
+| `Ultra` | the best quality | 28.1 GB | 39.6 GB | a card of 32 GB or more |
+
+Every build reads an 11.5 GB lookup table (the PLE table) beside the model; when the RAM allows, Strata takes the better 21.8 GB one instead. On an NVIDIA card smaller than the build, Strata keeps what fits on the card and reads the rest from RAM and the SSD: slower, but it runs. The Strata builds go up to 512k of context.
+
+Unsloth's files of the same model run too. Strata prepares them for its engine at the first start, which takes a few minutes and writes another 20–27 GB to the Data folder. Strata recommends about 64 GB of RAM for them, and they go up to 1m of context.
+
+| Model | What it is | Download | Extra written at the first start |
+| --- | --- | ---: | ---: |
+| `UD-Q4_K_XL` | Unsloth's 4-bit file | 36.2 GB | about 27 GB |
+| `UD-IQ4_XS` | faster, fits fully on a 24 GB card | 32.0 GB | about 23 GB |
+| `UD-IQ3_XXS` | the smallest, for 12 to 16 GB cards | 28.7 GB | about 20 GB |
+
+These names are also sizes of other families, so set Model family to `qwen4-35b-a3b`. The MTP draft layer (0.38 GB) makes answers faster without changing them; Strata decides at the start whether to use it, and the template's **Drafting** setting does not apply. Vision adds 0.89 GB. Strata's app also offers a Loop add-on (the model goes over each word twice: slower, a little better); the container has no setting for it.
+
+**inclusionAI Ling-3.2-Air**, a large model (104 billion parameters, 7.4 billion used per word), added in Strata 0.2.25. Model family `ling-3.2-air`, Model `SQ-96`, the one build: 86.9 GB.
+
+It runs from a 12 GB card. With 128 GB of RAM it is fastest; with 64 GB it runs, but slower; with less, Strata reads part of the model from the SSD (much slower). Strata measured about 58 tokens per second on an RTX 4090 or 3090, and 113 on an RTX 5090, with 128 GB of RAM. Its MTP draft layer (0.99 GB) is used where Strata finds it helps, never on a card of 12 GB or less; **Drafting** does not apply. Thinking is off unless a request asks for it. Vision adds 0.87 GB. Context goes up to 256k.
+
+`SQ-96` is also a size of Hy4-Flash, so set Model family to `ling-3.2-air`.
+
 **Qwen3.6-35B-A3B**, a smaller model for servers with less RAM. Model family `qwen36`:
 
 | Model | What it is | Download | RAM Strata plans for |
@@ -125,7 +151,7 @@ Every size reads the same 67.6 GB lookup shard from the Data folder while it run
 
 Since 0.2.24, Tencent's own GGUF files of Hy4-Flash (AngelSlim's `Q4_K_M` with MTP, 2 files, 165 GB) also run, on NVIDIA cards only. Strata does not download them: get them yourself, add a Path mapping for their folder, put the first file in **Existing model files** (for example `/models/<first file>.gguf`) and set Model family to `hy4-flash`. The full model needs about 128 GB of free RAM; a variant with 25% of its experts pruned needs less.
 
-**The `UD-` names and `Q8_0` belong to several families.** `UD-Q4_K_XL`, for example, is a size of Qwen3.8, of Qwen3.6 and of Inkling-2-Mini, and `Q8_0` of Qwen3.8, Qwen3.6 and Ornith. Set Model family as well as Model, or Strata picks for you.
+**The `UD-` names, `Q8_0` and `SQ-96` belong to several families.** `UD-Q4_K_XL`, for example, is a size of Qwen3.8, Qwen4, Qwen3.6 and Inkling-2-Mini; `Q8_0` of Qwen3.8, Qwen3.6 and Ornith; `SQ-96` of Ling-3.2-Air and Hy4-Flash. Set Model family as well as Model, or Strata picks for you.
 
 **DeepSeek is no longer offered.** Strata stopped running DeepSeek models after 0.2.13. A container set to a DeepSeek model now stops at the start and says so: choose a Qwen model instead. The DeepSeek files (191–274 GB) stay in the Data folder until you delete them.
 
@@ -169,7 +195,7 @@ Noise from the NVIDIA driver starting up inside the container. It is not a failu
 
 Strata is in rapid development and changes often, so expect this template to change along with it: settings get added, renamed or removed as new releases come out. Installed apps keep their saved copy of the template, so a new setting only appears after you reinstall or add it by hand.
 
-The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.24-cuda13`.
+The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.27-cuda13`.
 
 The engine is part of the image, so updating the container is what updates the engine; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
 
