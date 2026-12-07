@@ -86,11 +86,20 @@ Unsloth's files of the same model run too. Strata prepares them for its engine a
 
 | Model | What it is | Download | Extra written at the first start |
 | --- | --- | ---: | ---: |
-| `UD-Q4_K_XL` | Unsloth's 4-bit file | 36.2 GB | about 27 GB |
-| `UD-IQ4_XS` | faster, fits fully on a 24 GB card | 32.0 GB | about 23 GB |
 | `UD-IQ3_XXS` | the smallest, for 12 to 16 GB cards | 28.7 GB | about 20 GB |
+| `UD-IQ4_XS` | faster, fits fully on a 24 GB card | 32.0 GB | about 23 GB |
+| `UD-Q4_K_XL` | Unsloth's 4-bit file, Strata's default Unsloth pick | 36.2 GB | about 27 GB |
+| `UD-Q5_K_XL` | higher quality | 43.2 GB | about 30 GB |
+| `UD-Q6_K_XL` | near-lossless | 52.2 GB | about 33 GB |
+| `UD-Q8_K_XL` | the highest quality Unsloth publishes | 62.3 GB | about 45 GB |
 
-These names are also sizes of other families, so set Model family to `qwen4-35b-a3b`. The MTP draft layer (0.38 GB) makes answers faster without changing them; Strata decides at the start whether to use it, and the template's **Drafting** setting does not apply. Vision adds 0.89 GB. Strata's app also offers a Loop add-on (the model goes over each word twice: slower, a little better); the container has no setting for it.
+The larger files need more than a 16 or 24 GB card to stay on the card entirely; Strata's figures are about 31 GB for `UD-Q5_K_XL`, 48 GB for `UD-Q6_K_XL` and 60 GB for `UD-Q8_K_XL`. Below that, the rest is read from RAM and the SSD.
+
+These names are also sizes of other families, so set Model family to `qwen4-35b-a3b`. The MTP draft layer (0.38 GB) makes answers faster without changing them. Since 0.2.28 **Drafting** controls it: `auto` lets Strata decide at the start, `mtp` forces it, `off` turns it off.
+
+The picture files (0.89 GB) always download with the model, but for now only Unsloth's `UD-` files read pictures. Compact, Balanced and Ultra get them in a later update.
+
+**Loop (Qwen4)**, an advanced setting added with 0.2.28, makes the model go over each word twice: slower, a little better, with much less thinking. It downloads a 0.15 GB file once and turns the draft layer off while it is on. Setting it back to `off` clears an earlier `on`.
 
 **inclusionAI Ling-3.2-Air**, a large model (104 billion parameters, 7.4 billion used per word), added in Strata 0.2.25. Model family `ling-3.2-air`, Model `SQ-96`, the one build: 86.9 GB.
 
@@ -195,7 +204,9 @@ Noise from the NVIDIA driver starting up inside the container. It is not a failu
 
 Strata is in rapid development and changes often, so expect this template to change along with it: settings get added, renamed or removed as new releases come out. Installed apps keep their saved copy of the template, so a new setting only appears after you reinstall or add it by hand.
 
-The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.27-cuda13`.
+Since 0.2.28, **Drafting** `auto` uses only a drafter already in the Data folder. A new model's download still brings its drafter, but a later start never downloads one. If you had a model from before and want its drafter, set Drafting to `mtp` or `dflash2` for one start.
+
+The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.28-cuda13`.
 
 The engine is part of the image, so updating the container is what updates the engine; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
 
