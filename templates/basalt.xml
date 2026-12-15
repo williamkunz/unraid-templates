@@ -3,7 +3,7 @@
   <Name>Basalt</Name>
   <!-- Basalt publishes no image of its own: this one is built from the Dockerfile in Basalt's repository, at each new
        release tag, by .github/workflows/basalt-image.yml. latest follows the newest release; to stay on one release,
-       change the tag to a version such as 0.4.1. The image is CUDA 13 only and the engine is compiled for sm_120 (Blackwell). -->
+       change the tag to a version such as 0.7.3. The image is CUDA 13 only and the engine is compiled for sm_120 (Blackwell). -->
   <Repository>ghcr.io/williamkunz/basalt:latest</Repository>
   <Registry>https://github.com/williamkunz/unraid-templates/pkgs/container/basalt</Registry>
   <Network>bridge</Network>
@@ -11,13 +11,17 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/williamkunz/unraid-templates/issues</Support>
   <Project>https://github.com/jesdga95/basalt</Project>
-  <Overview>Basalt runs large language models on an NVIDIA Blackwell GPU plus system RAM: Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash and the dense Qwen3.8-27B. The experts of a mixture-of-experts model that do not fit in graphics memory are kept in RAM. It serves an OpenAI- and Anthropic-compatible API and a chat page. This template runs an image built from Basalt's own Dockerfile.
+  <Overview>Basalt runs large language models on an NVIDIA Blackwell GPU plus system RAM: Qwen4-35B-A3B, Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B, Inkling 2 Mini, Gemma 4, Hy4-flash, ERNIE-5.5-Flash and DeepSeek-V4.1-Flash. The experts of a mixture-of-experts model that do not fit in graphics memory are kept in RAM. It serves an OpenAI- and Anthropic-compatible API and a chat page. This template runs an image built from Basalt's own Dockerfile.
 
 Requirements: the Nvidia Driver plugin on driver 580 or newer and an RTX 50 series (Blackwell) card; older cards are not supported. You also need room for the model on an SSD pool and enough RAM for the part of the model that does not fit on the card.
 
 Choosing a model: a model is one .basalt file. Download it into the Models folder from the Unraid terminal, for example:
-wget -c -P /mnt/cache/appdata/basalt/models https://huggingface.co/jesdga/Qwen3.8-27B-Basalt/resolve/main/Qwen3.8-27B-QUASAR-NVFP4.basalt
-(-c resumes a stopped download). The sizes below are the download.
+wget -c -P /mnt/cache/appdata/basalt/models https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt/resolve/main/Qwen4-35B-A3B-NVFP4.basalt
+(-c resumes a stopped download). Other files follow the same pattern: https://huggingface.co/REPO/resolve/main/FILE. The sizes below are the download.
+
+Qwen4-35B-A3B, a good start on one card, up to 1M context (huggingface.co/jesdga/Qwen4-35B-A3B-Basalt):
+- Qwen4-35B-A3B-NVFP4: the default. 34.4 GB. The pack was rebuilt in 0.7.0 (smaller, better) and its n-gram table again in 0.7.1: an older download still runs, but download it again for the better one.
+- Qwen4-35B-A3B-MXFP8: 8-bit, closer to the full model, for a card with the VRAM for it. 61.9 GB.
 
 Qwen3.8-Flash-Next, the main model, for chat, code and tools (huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt):
 - Qwen3.8-FN-NVFP4-DQ6_K: the default. 132 GB.
@@ -27,23 +31,32 @@ Qwen3.8-Flash-Next, the main model, for chat, code and tools (huggingface.co/jes
 Qwen3.8-27B, a dense model that runs on the card alone (huggingface.co/jesdga/Qwen3.8-27B-Basalt):
 - Qwen3.8-27B-QUASAR-NVFP4: 21 GB.
 
+Smaller models for one card:
+- Qwen3.6-35B-A3B-NVFP4 (huggingface.co/jesdga/Qwen3.6-35B-A3B-Basalt): 22.6 GB.
+- Inkling-2-Mini-NVFP4-MX8 (huggingface.co/jesdga/Inkling-2-Mini-Basalt): 19.6 GB.
+- Gemma 4 (huggingface.co/jesdga/Gemma-4-Basalt): Gemma-4-26B-A4B-it-NVFP4-F8, 18.4 GB; Gemma-4-31B-it-NVFP4-F8, 26.1 GB; Gemma-4-12B-it-F8, 14.4 GB.
+
+Large models with most experts in RAM:
+- Hy4-flash-NVFP4 (huggingface.co/jesdga/Hy4-flash-Basalt): 158.7 GB.
+- ERNIE-5.5-Flash-Preview-MXFP4 (huggingface.co/florian862-art/ERNIE-5.5-Flash-Preview-Basalt): 166.7 GB.
+
 DeepSeek-V4.1-Flash, the largest model (huggingface.co/jesdga/DeepSeek-V4.1-Flash-1017-Basalt):
 - DeepSeek-V4.1-Flash-1017-UD-IQ1_M: the default. 260 GB.
 - UD-IQ2_XXS: 286 GB. NVFP4: 428 GB.
 
 Config file: Basalt reads its settings from basalt_config.json in the AppData folder and does not start without it. Name the model by its path inside the container (/models/...), and keep server.port at 8080. A minimal file:
-{"version": 2, "models": [{"model": "/models/Qwen3.8-FN-NVFP4-DQ6_K.basalt", "kv": "int8", "max-context": 32768}], "engine": {"resident-experts": true}, "server": {"port": 8080}}
-The context defaults to 8,192 tokens. To open the chat page by a host name (tower.local) rather than the server's IP, add "allowed-host": ["tower.local"] to the server block. Every setting: docs/configuration in the Basalt repository.
+{"version": 2, "models": [{"model": "/models/Qwen4-35B-A3B-NVFP4.basalt", "max-context": 32768}], "server": {"port": 8080}}
+The context defaults to 8,192 tokens. Since 0.7.2 a model answers one request at a time unless its entry sets "max-running" (up to 64); more reserves more memory. The old "parallel" key is gone since 0.7.0 and a config that still has it stops at the start. Since 0.7.3 a line may end in a // comment. To open the chat page by a host name (tower.local) rather than the server's IP, add "allowed-host": ["tower.local"] to the server block. Every setting: docs/configuration in the Basalt repository.
 
 First start: the page is up at once and the model loads behind it, with the progress shown in the page header; watch the log. A failed load stops the container and the log says why.
 
-API key: Basalt takes the key on the command line only, not in the config file. Without one the API is open to your network. To set one, switch to Advanced View and enter --api-key KEY in Post Arguments (openssl rand -hex 24 makes one). Clients send it as Authorization: Bearer KEY or x-api-key.
+API key: Basalt takes the key on the command line only, not in the config file. Without one the API is open to your network. To set one, put the key on the first line of a file in the AppData folder, for example api-key (openssl rand -hex 24 makes one), switch to Advanced View and enter --api-key-file /data/api-key in Post Arguments; --api-key KEY also works but shows the key in the process list. Clients send it as Authorization: Bearer KEY or x-api-key.
 
 Changing settings: edit basalt_config.json and restart the container. The model files stay in the Models folder.
 
 Template and Unraid problems: the Support link. Basalt itself: the Project link.</Overview>
   <Category>AI:</Category>
-  <ExtraSearchTerms>llm qwen deepseek local ai openai anthropic api inference chat nvidia cuda gpu blackwell strata</ExtraSearchTerms>
+  <ExtraSearchTerms>llm qwen qwen4 gemma inkling hy4 ernie deepseek local ai openai anthropic api inference chat nvidia cuda gpu blackwell strata</ExtraSearchTerms>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/williamkunz/unraid-templates/main/templates/basalt.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/williamkunz/unraid-templates/main/images/basalt.png</Icon>
@@ -61,9 +74,9 @@ Template and Unraid problems: the Support link. Basalt itself: the Project link.
 
   <Config Name="AppData" Target="/data" Default="/mnt/cache/appdata/basalt" Mode="rw" Description="Holds basalt_config.json, and the server's engine log and conversation disk tier under .cache/basalt." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/basalt</Config>
 
-  <Config Name="Models" Target="/models" Default="/mnt/cache/appdata/basalt/models" Mode="rw" Description="The .basalt model files: 21 GB for Qwen3.8-27B, 70 to 192 GB for Flash-Next, 260 GB or more for DeepSeek. Name them in the config as /models/FILE.basalt. Use a direct pool path on an NVMe drive (/mnt/cache/... or /mnt/POOLNAME/...), not /mnt/user: the engine reads the model files while it runs." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/basalt/models</Config>
+  <Config Name="Models" Target="/models" Default="/mnt/cache/appdata/basalt/models" Mode="rw" Description="The .basalt model files: 14 to 62 GB for the one-card models (Gemma 4, Inkling 2 Mini, Qwen3.6, Qwen3.8-27B, Qwen4), 70 to 192 GB for Flash-Next, about 160 GB for Hy4-flash and ERNIE, 260 GB or more for DeepSeek. Name them in the config as /models/FILE.basalt. Use a direct pool path on an NVMe drive (/mnt/cache/... or /mnt/POOLNAME/...), not /mnt/user: the engine reads the model files while it runs." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/basalt/models</Config>
 
-  <Config Name="GPU" Target="NVIDIA_VISIBLE_DEVICES" Default="all" Mode="" Description="The cards the container sees: a UUID (GPU-xxxxxxxx-...) from the Nvidia Driver plugin page or nvidia-smi -L, several separated by commas, or all. A gpu value in basalt_config.json counts only the cards listed here, from 0." Type="Variable" Display="always" Required="true" Mask="false">all</Config>
+  <Config Name="GPU" Target="NVIDIA_VISIBLE_DEVICES" Default="all" Mode="" Description="The cards the container sees: a UUID (GPU-xxxxxxxx-...) from the Nvidia Driver plugin page or nvidia-smi -L, several separated by commas, or all. A gpu value in basalt_config.json counts only the cards listed here, from 0. Since 0.5.7, two or more cards also need gpu-mode (peer or split) in the config, and gpu auto is an error; see docs/configuration/gpus.md in the Basalt repository." Type="Variable" Display="always" Required="true" Mask="false">all</Config>
 
   <Config Name="NVIDIA driver capabilities" Target="NVIDIA_DRIVER_CAPABILITIES" Default="compute,utility" Mode="" Description="Driver features the container gets. compute,utility is enough for Basalt." Type="Variable" Display="advanced" Required="true" Mask="false">compute,utility</Config>
 </Container>

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Basalt tag to build (v0.4.1). Empty: the latest release."
+        description: "Basalt tag to build (v0.7.3). Empty: the latest release."
         required: false
         type: string
       force:
