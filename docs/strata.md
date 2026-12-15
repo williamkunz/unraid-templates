@@ -78,11 +78,21 @@ The `unsloth` RAM figures keep the whole model in memory. With less RAM (from 48
 
 | Model | What it is | Model file | Download with the lookup table | Typical card |
 | --- | --- | ---: | ---: | --- |
-| `Compact` | the smallest | 11.5 GB | 23.0 GB | a 12 to 16 GB card |
-| `Balanced` | the middle build | 22.6 GB | 34.2 GB | a 24 GB card |
+| `Compact` | the smallest | 15.3 GB | 26.8 GB | a 12 to 16 GB card |
+| `Balanced` | the middle build | 24.9 GB | 36.4 GB | a 24 GB card |
 | `Ultra` | the best quality | 28.1 GB | 39.6 GB | a card of 32 GB or more |
 
-Every build reads an 11.5 GB lookup table (the PLE table) beside the model; when the RAM allows, Strata takes the better 21.8 GB one instead. On an NVIDIA card smaller than the build, Strata keeps what fits on the card and reads the rest from RAM and the SSD: slower, but it runs. The Strata builds go up to 512k of context.
+Every build reads an 11.5 GB lookup table (the PLE table) beside the model; when the RAM allows, Strata takes the better 21.8 GB one instead. On an NVIDIA card smaller than the build, Strata keeps what fits on the card and reads the rest from RAM and the SSD: slower, but it runs. Since 0.2.30, when the build does not fit the card and the server has the RAM, Strata runs it on its main engine (experts in RAM, the rest on the card) instead of the standalone `strata-q4-lite` engine, which is 2.5 to 3 times slower once the experts do not fit; if the build fits, nothing changes. `STRATA_QWEN4_ON_MAIN=1` or `0` in **Engine settings** forces either. The Strata builds go up to 512k of context.
+
+#### Compact and Balanced v3
+
+Since 0.2.30, Compact and Balanced are new, larger files (v3: 15.3 and 24.9 GB). A new install gets v3. An installed v2 file (11.5 or 22.6 GB) is never replaced on its own: it keeps running as before, on `strata-q4-lite`. To update it, run:
+
+```bash
+docker exec Strata strata models update qwen4-35b-a3b-compact
+```
+
+(or `qwen4-35b-a3b-balanced`; add `--check` to only see whether an update is offered). It downloads v3 beside the old file, checks it, swaps it in and removes the old file last; if anything fails, v2 keeps working and the download resumes next time. Strata 0.2.31 fixed this update for installs that came from 0.2.29 and makes it bring the newer Qwen4 engine first. Restart the container afterwards. After the update, the first start with **Vision** on sets the picture reader up again (about a minute, nothing downloaded).
 
 Since 0.2.29, ISTA-DASLab's GSQ-RCO files of the model are offered too, and Strata recommends them first where one fits. Each downloads Unsloth's 21.8 GB lookup table beside it (the same file `UD-Q6_K_XL` and `UD-Q8_K_XL` use), and the first start prepares it for the engine. The draft layer is inside the file, so there is no separate download for it.
 
@@ -92,6 +102,15 @@ Since 0.2.29, ISTA-DASLab's GSQ-RCO files of the model are offered too, and Stra
 | `GSQ-RCO-IQ3_XXS` | 3.25 bits per weight, a little better | 15.5 GB | about 17.5 GB | a 16 to 24 GB card |
 | `GSQ-RCO-IQ3_S` | the largest, 3.5 bits per weight | 16.6 GB | about 19.5 GB | a card of 24 GB or more |
 
+Since 0.2.31 there are community versions of the same files, with the same sizes and cards:
+
+| Model | What it is |
+| --- | --- |
+| `GSQ-RCO-IQ2_S-abliterated`, `GSQ-RCO-IQ3_XXS-abliterated` | SC117's abliterated versions of ISTA's IQ2_S and IQ3_XXS: changed to refuse less. Never picked by Strata on its own. |
+| `UkisAI-GSQ-RCO-IQ2_S`, `UkisAI-GSQ-RCO-IQ3_XXS`, `UkisAI-GSQ-RCO-IQ3_S` | UkisAI's Swift fine-tune (it thinks for less time before it answers) as GSQ-RCO files. Named `UkisAI-` because `swift` is already the Qwen3.8 family. |
+
+The `Q2_K_XL` versions of these files exist too, but only for Intel Arc cards, so this template does not list them.
+
 `GSQ-RCO-IQ3_S` is also a size of Inkling-2-Mini, so set Model family to `qwen4-35b-a3b`. Strata measured them at roughly twice the speed of Compact on the same card (for example 418 against 217 tokens per second on an RTX 5090 Laptop).
 
 Unsloth's files of the same model run too. Strata prepares them for its engine at the first start, which takes a few minutes and writes another 20–45 GB to the Data folder. Strata recommends about 64 GB of RAM for them, and they go up to 1m of context.
@@ -100,6 +119,7 @@ Unsloth's files of the same model run too. Strata prepares them for its engine a
 | --- | --- | ---: | ---: |
 | `UD-IQ3_XXS` | the smallest, for 12 to 16 GB cards | 28.7 GB | about 20 GB |
 | `UD-IQ4_XS` | faster, fits fully on a 24 GB card | 32.0 GB | about 23 GB |
+| `UD-Q4_K_M` | a little smaller than `UD-Q4_K_XL` (0.2.31) | 35.2 GB | about 26 GB |
 | `UD-Q4_K_XL` | Unsloth's 4-bit file, Strata's default Unsloth pick | 36.2 GB | about 27 GB |
 | `UD-Q5_K_XL` | higher quality | 43.2 GB | about 30 GB |
 | `UD-Q6_K_XL` | near-lossless | 52.2 GB | about 33 GB |
@@ -111,7 +131,9 @@ These names are also sizes of other families, so set Model family to `qwen4-35b-
 
 The MTP draft layer makes answers faster without changing them. Qwen published a better one on 2026-12-07, and 0.2.29 uses it on every build: about 7% faster with identical answers. **Drafting** controls it: `auto` and `mtp` use it, `off` turns it off. Since 0.2.29, `dflash2` is an opt-in alternative on RTX 20 cards and newer: it downloads a 0.8 GB drafter once, is faster than MTP for code, JSON and tool calls (Strata measured 1.05× to 1.27×), and uses about 800 MB less card memory, but plain chat on Compact, Balanced and Ultra can be a little slower.
 
-The picture files (0.89 GB) always download with the model, and since 0.2.29 every build reads pictures when **Vision** is on. On Compact, Balanced and Ultra, a picture sent while another chat is still answering gets no answer ("The model ran into a problem while answering"); send it again once the other answer is done. One chat at a time works normally.
+The picture files (0.89 GB) always download with the model, and since 0.2.29 every build reads pictures when **Vision** is on. Since 0.2.31 a picture sent while another chat is still answering waits for a free slot instead of failing, and the API's `/v1/models` says the model reads pictures.
+
+**Download source**, an advanced setting added with 0.2.31, chooses where the Qwen4-35B-A3B files come from: `auto` (the default) measures Hugging Face and ModelScope for a few seconds when a download starts and keeps Hugging Face unless ModelScope is at least 1.25 times faster; `huggingface` or `modelscope` picks one. The files are byte-for-byte the same and checked against the same SHA-256. ModelScope mostly helps from mainland China.
 
 **Loop (Qwen4)**, an advanced setting added with 0.2.28, makes the model go over each word twice: slower, a little better, with much less thinking. It downloads a 0.15 GB file once and turns the draft layer off while it is on. Setting it back to `off` clears an earlier `on`.
 
