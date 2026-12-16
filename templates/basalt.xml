@@ -3,7 +3,7 @@
   <Name>Basalt</Name>
   <!-- Basalt publishes no image of its own: this one is built from the Dockerfile in Basalt's repository, at each new
        release tag, by .github/workflows/basalt-image.yml. latest follows the newest release; to stay on one release,
-       change the tag to a version such as 0.7.3. The image is CUDA 13 only and the engine is compiled for sm_120 (Blackwell). -->
+       change the tag to a version such as 0.8.0. The image is CUDA 13 only and the engine is compiled for sm_120 (Blackwell). -->
   <Repository>ghcr.io/williamkunz/basalt:latest</Repository>
   <Registry>https://github.com/williamkunz/unraid-templates/pkgs/container/basalt</Registry>
   <Network>bridge</Network>
@@ -40,17 +40,20 @@ Large models with most experts in RAM:
 - Hy4-flash-NVFP4 (huggingface.co/jesdga/Hy4-flash-Basalt): 158.7 GB.
 - ERNIE-5.5-Flash-Preview-MXFP4 (huggingface.co/florian862-art/ERNIE-5.5-Flash-Preview-Basalt): 166.7 GB.
 
-DeepSeek-V4.1-Flash, the largest model (huggingface.co/jesdga/DeepSeek-V4.1-Flash-1017-Basalt):
-- DeepSeek-V4.1-Flash-1017-UD-IQ1_M: the default. 260 GB.
-- UD-IQ2_XXS: 286 GB. NVFP4: 428 GB.
+DeepSeek-V4.1-Flash, the largest model. The 1214 release, newer (huggingface.co/jesdga/DeepSeek-V4.1-Flash-1214-Basalt), since 0.8.0:
+- DeepSeek-V4.1-Flash-1214-UD-IQ1_M: 260 GB.
+- DeepSeek-V4.1-Flash-1214-01 and -02: DeepSeek's own precision, 511 GB in two parts (289 and 222 GB). Download both into the Models folder and name only the -01 file in the config; Basalt finds the other.
+The 1017 release (huggingface.co/jesdga/DeepSeek-V4.1-Flash-1017-Basalt): DeepSeek-V4.1-Flash-1017-UD-IQ1_M, 260 GB; UD-IQ2_XXS, 286 GB; NVFP4, 428 GB.
 
 Config file: Basalt reads its settings from basalt_config.json in the AppData folder and does not start without it. Name the model by its path inside the container (/models/...), and keep server.port at 8080. A minimal file:
 {"version": 2, "models": [{"model": "/models/Qwen4-35B-A3B-NVFP4.basalt", "max-context": 32768}], "server": {"port": 8080}}
-The context defaults to 8,192 tokens. Since 0.7.2 a model answers one request at a time unless its entry sets "max-running" (up to 64); more reserves more memory. The old "parallel" key is gone since 0.7.0 and a config that still has it stops at the start. Since 0.7.3 a line may end in a // comment. To open the chat page by a host name (tower.local) rather than the server's IP, add "allowed-host": ["tower.local"] to the server block. Every setting: docs/configuration in the Basalt repository.
+The context defaults to 8,192 tokens. Since 0.7.2 a model answers one request at a time unless its entry sets "max-running" (up to 64); more reserves more memory. The old "parallel" key is gone since 0.7.0 and a config that still has it stops at the start. Since 0.7.3 a line may end in a // comment. Since 0.8.0 a config with a removed setting stops at the start and the log names it: "kv-pool": false is gone (use "full" to hold every slot at the whole context, or leave the default "on"), "kv": "q4_0" is gone for Qwen4-35B-A3B and Qwen3.8-Flash-Next (use "nvfp4"), and numbers must be whole numbers (32768, not "32k"). To check an edited file before a restart: docker exec Basalt basalt config check /data/basalt_config.json. To open the chat page by a host name (tower.local) rather than the server's IP, add "allowed-host": ["tower.local"] to the server block. Every setting: docs/configuration in the Basalt repository.
 
 First start: the page is up at once and the model loads behind it, with the progress shown in the page header; watch the log. A failed load stops the container and the log says why.
 
 API key: Basalt takes the key on the command line only, not in the config file. Without one the API is open to your network. To set one, put the key on the first line of a file in the AppData folder, for example api-key (openssl rand -hex 24 makes one), switch to Advanced View and enter --api-key-file /data/api-key in Post Arguments; --api-key KEY also works but shows the key in the process list. Clients send it as Authorization: Bearer KEY or x-api-key.
+
+API reference: the server describes its own API at /docs on the WebUI port (no key needed).
 
 Changing settings: edit basalt_config.json and restart the container. The model files stay in the Models folder.
 
@@ -74,7 +77,7 @@ Template and Unraid problems: the Support link. Basalt itself: the Project link.
 
   <Config Name="AppData" Target="/data" Default="/mnt/cache/appdata/basalt" Mode="rw" Description="Holds basalt_config.json, and the server's engine log and conversation disk tier under .cache/basalt." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/basalt</Config>
 
-  <Config Name="Models" Target="/models" Default="/mnt/cache/appdata/basalt/models" Mode="rw" Description="The .basalt model files: 14 to 62 GB for the one-card models (Gemma 4, Inkling 2 Mini, Qwen3.6, Qwen3.8-27B, Qwen4), 70 to 192 GB for Flash-Next, about 160 GB for Hy4-flash and ERNIE, 260 GB or more for DeepSeek. Name them in the config as /models/FILE.basalt. Use a direct pool path on an NVMe drive (/mnt/cache/... or /mnt/POOLNAME/...), not /mnt/user: the engine reads the model files while it runs." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/basalt/models</Config>
+  <Config Name="Models" Target="/models" Default="/mnt/cache/appdata/basalt/models" Mode="rw" Description="The .basalt model files: 14 to 62 GB for the one-card models (Gemma 4, Inkling 2 Mini, Qwen3.6, Qwen3.8-27B, Qwen4), 70 to 192 GB for Flash-Next, about 160 GB for Hy4-flash and ERNIE, 260 to 511 GB for DeepSeek. Name them in the config as /models/FILE.basalt. Use a direct pool path on an NVMe drive (/mnt/cache/... or /mnt/POOLNAME/...), not /mnt/user: the engine reads the model files while it runs." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/basalt/models</Config>
 
   <Config Name="GPU" Target="NVIDIA_VISIBLE_DEVICES" Default="all" Mode="" Description="The cards the container sees: a UUID (GPU-xxxxxxxx-...) from the Nvidia Driver plugin page or nvidia-smi -L, several separated by commas, or all. A gpu value in basalt_config.json counts only the cards listed here, from 0. Since 0.5.7, two or more cards also need gpu-mode (peer or split) in the config, and gpu auto is an error; see docs/configuration/gpus.md in the Basalt repository." Type="Variable" Display="always" Required="true" Mask="false">all</Config>
 
