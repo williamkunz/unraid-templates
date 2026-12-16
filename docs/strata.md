@@ -82,11 +82,11 @@ The `unsloth` RAM figures keep the whole model in memory. With less RAM (from 48
 | `Balanced` | the middle build | 24.9 GB | 36.4 GB | a 24 GB card |
 | `Ultra` | the best quality | 28.1 GB | 39.6 GB | a card of 32 GB or more |
 
-Every build reads an 11.5 GB lookup table (the PLE table) beside the model; when the RAM allows, Strata takes the better 21.8 GB one instead. On an NVIDIA card smaller than the build, Strata keeps what fits on the card and reads the rest from RAM and the SSD: slower, but it runs. Since 0.2.30, when the build does not fit the card and the server has the RAM, Strata runs it on its main engine (experts in RAM, the rest on the card) instead of the standalone `strata-q4-lite` engine, which is 2.5 to 3 times slower once the experts do not fit; if the build fits, nothing changes. `STRATA_QWEN4_ON_MAIN=1` or `0` in **Engine settings** forces either. The Strata builds go up to 512k of context.
+Every build reads an 11.5 GB lookup table (the PLE table) beside the model; when the RAM allows, Strata takes the better 21.8 GB one instead. On an NVIDIA card smaller than the build, Strata keeps what fits on the card and reads the rest from RAM and the SSD: slower, but it runs. Since 0.2.32, every Qwen4 build runs on Strata's main `strata` engine on NVIDIA cards, and the separate `strata-q4-lite` engine is gone from the NVIDIA image. An installed model moves over by itself at the next start, with nothing downloaded. Strata measured the main engine at up to 4 times faster on Compact when part of the model runs from RAM, and about the same when it fits on the card. The Strata builds go up to 512k of context.
 
 #### Compact and Balanced v3
 
-Since 0.2.30, Compact and Balanced are new, larger files (v3: 15.3 and 24.9 GB). A new install gets v3. An installed v2 file (11.5 or 22.6 GB) is never replaced on its own: it keeps running as before, on `strata-q4-lite`. To update it, run:
+Since 0.2.30, Compact and Balanced are new, larger files (v3: 15.3 and 24.9 GB). A new install gets v3. An installed v2 file (11.5 or 22.6 GB) is never replaced on its own: it keeps running as before (on the main engine since 0.2.32). To update it, run:
 
 ```bash
 docker exec Strata strata models update qwen4-35b-a3b-compact
@@ -109,6 +109,19 @@ Since 0.2.31 there are community versions of the same files, with the same sizes
 | `GSQ-RCO-IQ2_S-abliterated`, `GSQ-RCO-IQ3_XXS-abliterated` | SC117's abliterated versions of ISTA's IQ2_S and IQ3_XXS: changed to refuse less. Never picked by Strata on its own. |
 | `UkisAI-GSQ-RCO-IQ2_S`, `UkisAI-GSQ-RCO-IQ3_XXS`, `UkisAI-GSQ-RCO-IQ3_S` | UkisAI's Swift fine-tune (it thinks for less time before it answers) as GSQ-RCO files. Named `UkisAI-` because `swift` is already the Qwen3.8 family. |
 
+Since 0.2.32, ISTA-DASLab's four K-quant builds are offered too. Each has its own draft layer. The download is the model file plus the standard 8-bit word table and the picture reader, which the Qwen4 GGUF builds share, so a second GGUF build downloads much less.
+
+| Model | Bits per weight | Model file | Download | Same top answer as the full model | Typical card |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `GSQ-RCO-Q3_K_XXS` | 3.0 | 14.5 GB | 37.1 GB | 94.2% | a 16 GB card |
+| `GSQ-RCO-Q3_K` | 3.5 | 16.6 GB | 39.3 GB | 95.7% | a 16 to 24 GB card |
+| `GSQ-RCO-Q3_K_XL` | 4.0 | 18.8 GB | 41.4 GB | 96.6% | a 24 GB card |
+| `GSQ-RCO-Q4_K_S` | 4.5 | 20.9 GB | 43.6 GB | 97.1% | a card of 24 GB or more |
+
+For comparison, `UD-Q4_K_XL` scores 97.7% and Compact 94.6% on the same test. On an RTX 5060 Ti 16 GB, Strata measured `GSQ-RCO-Q3_K_XXS` (which fits on the card) writing at about 205 tokens per second and `GSQ-RCO-Q4_K_S` (part of it in RAM) at about 140. With that much running from RAM, Strata wants about 64 GB of RAM and warns below it.
+
+Strata's app also offers a full-precision (BF16, 41 GB) word table for these builds and `GSQ-RCO-IQ3_S`. The Docker image has no setting for it, so this template uses the standard 8-bit table.
+
 The `Q2_K_XL` versions of these files exist too, but only for Intel Arc cards, so this template does not list them.
 
 `GSQ-RCO-IQ3_S` is also a size of Inkling-2-Mini, so set Model family to `qwen4-35b-a3b`. Strata measured them at roughly twice the speed of Compact on the same card (for example 418 against 217 tokens per second on an RTX 5090 Laptop).
@@ -129,7 +142,7 @@ The larger files need more than a 16 or 24 GB card to stay on the card entirely;
 
 These names are also sizes of other families, so set Model family to `qwen4-35b-a3b`.
 
-The MTP draft layer makes answers faster without changing them. Qwen published a better one on 2026-12-07, and 0.2.29 uses it on every build: about 7% faster with identical answers. **Drafting** controls it: `auto` and `mtp` use it, `off` turns it off. Since 0.2.29, `dflash2` is an opt-in alternative on RTX 20 cards and newer: it downloads a 0.8 GB drafter once, is faster than MTP for code, JSON and tool calls (Strata measured 1.05× to 1.27×), and uses about 800 MB less card memory, but plain chat on Compact, Balanced and Ultra can be a little slower.
+The MTP draft layer makes answers faster without changing them. Qwen published a better one on 2026-12-07, and 0.2.29 uses it on every build: about 7% faster with identical answers. **Drafting** controls it: `auto` and `mtp` use it, `off` turns it off. Since 0.2.29, `dflash2` is an opt-in alternative on RTX 20 cards and newer: it downloads a 0.8 GB drafter once, is faster than MTP for code, JSON and tool calls (Strata measured 1.05× to 1.27×), and uses about 800 MB less card memory, but plain chat on Compact, Balanced and Ultra can be a little slower. On those three, 0.2.32 quietly used MTP even with `dflash2` chosen; 0.2.33 fixes it.
 
 The picture files (0.89 GB) always download with the model, and since 0.2.29 every build reads pictures when **Vision** is on. Since 0.2.31 a picture sent while another chat is still answering waits for a free slot instead of failing, and the API's `/v1/models` says the model reads pictures.
 
@@ -250,7 +263,9 @@ Strata is in rapid development and changes often, so expect this template to cha
 
 Since 0.2.28, **Drafting** `auto` uses only a drafter already in the Data folder. A new model's download still brings its drafter, but a later start never downloads one. If you had a model from before and want its drafter, set Drafting to `mtp` or `dflash2` for one start.
 
-The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.29-cuda13`.
+Since 0.2.33, the Qwen4 GGUF builds (`UD-` and `GSQ-RCO-`) use a calibrated expert order on NVIDIA, set up once at the next start. It is faster when part of the model runs from RAM, but about 1.5% of words can differ from 0.2.32's answers.
+
+The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.33-cuda13`.
 
 The engine is part of the image, so updating the container is what updates the engine; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
 
