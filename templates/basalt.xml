@@ -13,7 +13,7 @@
   <Project>https://github.com/jesdga95/basalt</Project>
   <Overview>Basalt runs large language models on an NVIDIA Blackwell GPU plus system RAM: Qwen4-35B-A3B, Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B, Inkling 2 Mini, Gemma 4, Hy4-flash, ERNIE-5.5-Flash and DeepSeek-V4.1-Flash. The experts of a mixture-of-experts model that do not fit in graphics memory are kept in RAM. It serves an OpenAI- and Anthropic-compatible API and a chat page. This template runs an image built from Basalt's own Dockerfile.
 
-Requirements: the Nvidia Driver plugin on driver 580 or newer and an RTX 50 series (Blackwell) card; older cards are not supported. You also need room for the model on an SSD pool and enough RAM for the part of the model that does not fit on the card.
+Requirements: the Nvidia Driver plugin on driver 580.95.05 or newer (Basalt's Linux minimum since 0.8.0; an earlier 580 driver is not enough) and an RTX 50 series (Blackwell) card; older cards are not supported. You also need room for the model on an SSD pool and enough RAM for the part of the model that does not fit on the card.
 
 Choosing a model: a model is one .basalt file. Download it into the Models folder from the Unraid terminal, for example:
 wget -c -P /mnt/cache/appdata/basalt/models https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt/resolve/main/Qwen4-35B-A3B-NVFP4.basalt
@@ -49,7 +49,7 @@ Config file: Basalt reads its settings from basalt_config.json in the AppData fo
 {"version": 2, "models": [{"model": "/models/Qwen4-35B-A3B-NVFP4.basalt", "max-context": 32768}], "server": {"port": 8080}}
 The context defaults to 8,192 tokens. Since 0.7.2 a model answers one request at a time unless its entry sets "max-running" (up to 64); more reserves more memory. The old "parallel" key is gone since 0.7.0 and a config that still has it stops at the start. Since 0.7.3 a line may end in a // comment. Since 0.8.0 a config with a removed setting stops at the start and the log names it: "kv-pool": false is gone (use "full" to hold every slot at the whole context, or leave the default "on"), "kv": "q4_0" is gone for Qwen4-35B-A3B and Qwen3.8-Flash-Next (use "nvfp4"), and numbers must be whole numbers (32768, not "32k"). To check an edited file before a restart: docker exec Basalt basalt config check /data/basalt_config.json. To open the chat page by a host name (tower.local) rather than the server's IP, add "allowed-host": ["tower.local"] to the server block. Every setting: docs/configuration in the Basalt repository.
 
-First start: the page is up at once and the model loads behind it, with the progress shown in the page header; watch the log. A failed load stops the container and the log says why.
+First start: the page is up at once and the model loads behind it, with the progress shown in the page header; watch the log. A failed load stops the container and the log says why. If it does not start, run docker exec Basalt basalt doctor --models-dir /models (since 0.8.0): it checks the driver, the card, cuBLAS, the model files and the port, and names each problem with its fix. The container has to be running for docker exec; if it stops at once, the log says why instead.
 
 API key: Basalt takes the key on the command line only, not in the config file. Without one the API is open to your network. To set one, put the key on the first line of a file in the AppData folder, for example api-key (openssl rand -hex 24 makes one), switch to Advanced View and enter --api-key-file /data/api-key in Post Arguments; --api-key KEY also works but shows the key in the process list. Clients send it as Authorization: Bearer KEY or x-api-key.
 
@@ -71,7 +71,7 @@ Template and Unraid problems: the Support link. Basalt itself: the Project link.
        handles SIGTERM by shutting the engine down cleanly; Docker's default 10 s kills it). -->
   <ExtraParams>--runtime=nvidia --ulimit memlock=-1:-1 --shm-size=2g --stop-timeout 120</ExtraParams>
   <PostArgs/>
-  <Requires>**Nvidia Driver plugin** on driver 580 or newer and an **RTX 50 series (Blackwell)** card. A **basalt_config.json** in the AppData folder (see the Overview). Do not set a memory limit on the container: Basalt plans from the server's free RAM.</Requires>
+  <Requires>**Nvidia Driver plugin** on driver 580.95.05 or newer and an **RTX 50 series (Blackwell)** card. A **basalt_config.json** in the AppData folder (see the Overview). Do not set a memory limit on the container: Basalt plans from the server's free RAM.</Requires>
 
   <Config Name="WebUI / API port" Target="8080" Default="8080" Mode="tcp" Description="Chat page and the API (/v1 for OpenAI clients, the root URL for Anthropic clients). Keep server.port in basalt_config.json at 8080; change the host port here instead." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
 
