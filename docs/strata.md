@@ -74,6 +74,8 @@ The number is only a guide: `IQ3_S` is about 3.5 bits, and the Coder's `IQ1_M` i
 
 The `unsloth` RAM figures keep the whole model in memory. With less RAM (from 48 GB, for the 1- to 4-bit sizes) they still run, reading part of the model from the SSD, which is much slower. The 1- to 3-bit sizes are Unsloth's files of 11-04; their RAM figures are worked out from Strata's rule (all the experts plus 16 GB), not published by Strata.
 
+Since 0.2.34, a new Qwen3.8 install also downloads the DFlash2 drafter, so **Drafting** `auto` uses it and the model answers one request at a time. To serve several requests at once, set Drafting to `mtp`.
+
 **Qwen4-35B-A3B**, Qwen's newest model (35 billion parameters, 3 billion used per word), added in Strata 0.2.26. Model family `qwen4-35b-a3b`. Strata's own builds are sized by graphics card:
 
 | Model | What it is | Model file | Download with the lookup table | Typical card |
@@ -142,7 +144,7 @@ The larger files need more than a 16 or 24 GB card to stay on the card entirely;
 
 These names are also sizes of other families, so set Model family to `qwen4-35b-a3b`.
 
-The MTP draft layer makes answers faster without changing them. Qwen published a better one on 2026-12-07, and 0.2.29 uses it on every build: about 7% faster with identical answers. **Drafting** controls it: `auto` and `mtp` use it, `off` turns it off. Since 0.2.29, `dflash2` is an opt-in alternative on RTX 20 cards and newer: it downloads a 0.8 GB drafter once, is faster than MTP for code, JSON and tool calls (Strata measured 1.05× to 1.27×), and uses about 800 MB less card memory, but plain chat on Compact, Balanced and Ultra can be a little slower. On those three, 0.2.32 quietly used MTP even with `dflash2` chosen; 0.2.33 fixes it.
+The MTP draft layer makes answers faster without changing them. Qwen published a better one on 2026-12-07, and 0.2.29 uses it on every build: about 7% faster with identical answers. **Drafting** controls it: `auto` and `mtp` use it, `off` turns it off. Since 0.2.29, `dflash2` is an opt-in alternative on RTX 20 cards and newer (since 0.2.33 also the P40, P100 and V100, with the `latest-cuda12` tag): it downloads a 0.8 GB drafter once, is faster than MTP for code, JSON and tool calls (Strata measured 1.05× to 1.27×), and uses about 800 MB less card memory, but plain chat on Compact, Balanced and Ultra can be a little slower. On those three, 0.2.32 quietly used MTP even with `dflash2` chosen; 0.2.33 fixes it.
 
 The picture files (0.89 GB) always download with the model, and since 0.2.29 every build reads pictures when **Vision** is on. Since 0.2.31 a picture sent while another chat is still answering waits for a free slot instead of failing, and the API's `/v1/models` says the model reads pictures.
 
@@ -164,7 +166,7 @@ It runs from a 12 GB card. With 128 GB of RAM it is fastest; with 64 GB it runs,
 | `UD-Q6_K_XL` | 6-bit, closer to the full model | 32.6 GB | 44 GB |
 | `Q8_0` | 8-bit, the closest to the full model | 37.8 GB | 52 GB |
 
-These three names are also `unsloth` sizes of Qwen3.8, so set Model family to `qwen36` to get Qwen3.6. Qwen3.6 has 35 billion parameters, 3 billion of them used per token. Vision adds 0.9 GB to the download.
+These three names are also `unsloth` sizes of Qwen3.8, so set Model family to `qwen36` to get Qwen3.6. Qwen3.6 has 35 billion parameters, 3 billion of them used per token. Vision adds 0.9 GB to the download. Before 0.2.34, Qwen3.6 quietly ignored **KV cache type** `int8` and `q4_0` and used a full-size cache, which slowed it to a few tokens per second at long context ([#9303](https://github.com/Niko1221/Strata/issues/9303)); update the container if you run it.
 
 The RAM figures are what Strata plans for, not a promise. The engine keeps as many of the model's experts as fit on the graphics card and computes the rest on the CPU, from system RAM. On a 12 or 16 GB card most experts stay in RAM, so free RAM after Unraid and your other containers has to cover them; if it does not, the start fails with `no host memory for the experts`. Strata measured `UD-Q4_K_XL` decoding at about 60 tokens per second on an RTX 3060 12 GB with most experts on the CPU, and about 118 on a 32 GB Radeon AI PRO R9700. [Strata's Qwen3.6 guide](https://github.com/Niko1221/Strata/blob/main/docs/QWEN36.md) has the full measurements.
 
@@ -223,6 +225,12 @@ An API key is always on. If you leave it empty, the first start makes one; show 
 docker exec Strata strata launch --show-key --preset docker
 ```
 
+(With your own **Preset** name, put that name in place of `docker`.)
+
+### Presets
+
+Strata saves the settings and their tuning under a preset name in the Data folder, `docker` unless you set **Preset** (an advanced setting). Each start saves the current settings into it. To try another model and keep the current setup, give Preset a new name when you change Model, for example `qwen4-q4ks`. Going back is then a matter of entering the old preset name and its Model. A preset name that is already saved for another model stops the start (see Troubleshooting below).
+
 ## Troubleshooting
 
 ### The model loads, then the start stops with "layer 0 never rang"
@@ -245,6 +253,14 @@ Both are needed: with only one, the other set of kernels keeps faulting. Strata 
 
 On an RTX 30-series card, if the message comes back after the update but says `an illegal memory access was encountered` instead, see [#7019](https://github.com/Niko1221/Strata/issues/7019) and use the two settings above.
 
+### The start stops with "The saved launch ... belongs to ..."
+
+```
+strata: The saved launch at /data/state/strata/launch/docker.json belongs to qwen4-35b-a3b-gsq-rco-iq3_xxs, not qwen4-35b-a3b-gsq-rco-q4_k_s. ... Run again with --name "..." (any name will do) to keep the two apart.
+```
+
+You changed **Model**, and the preset name is already saved for the previous model. Give **Preset** a new name and start again. The old preset stays in the Data folder for going back, and nothing that already downloaded is downloaded again. The `--name` in the message is the command-line form of the same thing; in the container, Preset is how you set it.
+
 ### The log is full of `driverInitFileInfo ... result=11`
 
 Noise from the NVIDIA driver starting up inside the container. It is not a failure on its own; read the lines below it.
@@ -265,7 +281,9 @@ Since 0.2.28, **Drafting** `auto` uses only a drafter already in the Data folder
 
 Since 0.2.33, the Qwen4 GGUF builds (`UD-` and `GSQ-RCO-`) use a calibrated expert order on NVIDIA, set up once at the next start. It is faster when part of the model runs from RAM, but about 1.5% of words can differ from 0.2.32's answers.
 
-The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.33-cuda13`.
+0.2.34 is mostly work for AMD, Intel and Mac; it brings the 0.1.84 Qwen4 and Flash-Next engines and no change to the container's settings. For NVIDIA it fixes a saved Qwen4 Compact, Balanced or Ultra preset with **Parallel requests** of 2 or more, which answered one request at a time in 0.2.32 and 0.2.33. It also adds two opt-in **Engine settings**: `STRATA_REPEATABLE=1` gives the same answer to the same chat on every run when the model does not fit on the card (without it, the RAM free at the start decides where some experts run, which can change a few words), and `STRATA_KQP_CUDA_FAST=1` reads prompts faster with Q2_K and Q3_K expert layers, such as the GSQ-RCO K-quants, on RTX 30, 40 and 50 cards.
+
+The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.34-cuda13`.
 
 The engine is part of the image, so updating the container is what updates the engine; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
 
