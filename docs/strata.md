@@ -211,6 +211,19 @@ Every size reads the same 67.6 GB lookup shard from the Data folder while it run
 
 Since 0.2.24, Tencent's own GGUF files of Hy4-Flash (AngelSlim's `Q4_K_M` with MTP, 2 files, 165 GB) also run, on NVIDIA cards only. Strata does not download them: get them yourself, add a Path mapping for their folder, put the first file in **Existing model files** (for example `/models/<first file>.gguf`) and set Model family to `hy4-flash`. The full model needs about 128 GB of free RAM; a variant with 25% of its experts pruned needs less.
 
+**NemoChonk-Nano-95B-A7B**, new in Strata 0.2.35: a mixture-of-experts model with 95 billion parameters, 7 billion of them used per token. Model family `nemochonk`.
+
+| Model | What it is | Download | Graphics memory and RAM together, for full speed |
+| --- | --- | ---: | ---: |
+| `Ultra` | the closest to the full model (Strata measured 97.4% top-1 agreement) | 47.22 GiB (50.7 GB) | about 47 GiB |
+| `Compact` | part of the experts re-coded to 3 and 2 bits, close to Ultra's quality (93.0%) | 35.53 GiB (38.1 GB) | about 40 GiB |
+
+`Ultra` and `Compact` are also Qwen4-35B-A3B sizes, so set Model family to `nemochonk`. The engine fills the card with the most-used experts, keeps the rest in RAM where the processor runs them, and moves experts between the two as you chat. It reads from the SSD only when the card and RAM together are too small, which is much slower. Context goes up to 1m (the template sets 32k; Strata's own default for this model is 128k). Strata measured about 214 tokens per second writing with `Ultra` and 242 with `Compact` on an RTX 5090.
+
+With **Vision** on, the picture reader downloads too (1.62 GiB). On a card under 24 GB it runs on the processor; on 24 GB or more, on the card. The DMTP-5 draft layer (1.00 GiB) is off by default on NVIDIA and is downloaded only when drafting is turned on. RTX 20 and newer run it on the `latest-cuda13` image; a GTX 10, Tesla P40 or V100 on `latest-cuda12`. The Tesla P100 is not supported.
+
+The NemoChonk engine is not inside the 0.2.35 image, which bundles the other engines. The first start downloads it from Strata's signed feed (about 0.5 GB for CUDA 13, 0.75 GB for CUDA 12). It is kept inside the container, not in the Data folder, so an image update or a template edit, which recreate the container, probably download it again.
+
 **The `UD-` names, `Q8_0`, `SQ-96` and `GSQ-RCO-IQ3_S` belong to several families.** `UD-Q4_K_XL`, for example, is a size of Qwen3.8, Qwen4, Qwen3.6 and Inkling-2-Mini; `Q8_0` of Qwen3.8, Qwen3.6 and Ornith; `SQ-96` of Ling-3.2-Air and Hy4-Flash; `GSQ-RCO-IQ3_S` of Qwen4 and Inkling-2-Mini. Set Model family as well as Model, or Strata picks for you.
 
 **DeepSeek is no longer offered.** Strata stopped running DeepSeek models after 0.2.13. A container set to a DeepSeek model now stops at the start and says so: choose a Qwen model instead. The DeepSeek files (191–274 GB) stay in the Data folder until you delete them.
