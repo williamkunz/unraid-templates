@@ -1,6 +1,6 @@
 # Strata for Unraid
 
-An Unraid Community Applications template for [Strata](https://github.com/Niko1221/Strata), which runs big AI models on consumer hardware. It keeps what fits on the graphics card and runs the rest from system RAM, so a model much larger than the card still answers at a usable speed. Its models include Qwen4-35B-A3B, Qwen3.8-Flash-Next and its variants, Qwen3.6-35B-A3B, Ornith-1.5-35B-A3B, inclusionAI Ling-3.2-Air, Inkling-2-Mini and Tencent Hy4-Flash. It serves an OpenAI- and Anthropic-compatible API, a chat page and a live monitor.
+An Unraid Community Applications template for [Strata](https://github.com/Niko1221/Strata), which runs big AI models on consumer hardware. It keeps what fits on the graphics card and runs the rest from system RAM, so a model much larger than the card still answers at a usable speed. Its models include Qwen4-35B-A3B, Qwen3.8-Flash-Next and its variants, Qwen3.6-35B-A3B, Ornith-1.5-35B-A3B, inclusionAI Ling-3.2-Air, Inkling-2-Mini, Tencent Hy4-Flash and NemoChonk-Nano-95B-A7B. It serves an OpenAI- and Anthropic-compatible API, a chat page and a live monitor.
 
 Strata itself runs on NVIDIA, AMD, Intel and Apple hardware. This template is for **NVIDIA cards (CUDA) only**.
 
@@ -220,11 +220,11 @@ Since 0.2.24, Tencent's own GGUF files of Hy4-Flash (AngelSlim's `Q4_K_M` with M
 
 `Ultra` and `Compact` are also Qwen4-35B-A3B sizes, so set Model family to `nemochonk`. The engine fills the card with the most-used experts, keeps the rest in RAM where the processor runs them, and moves experts between the two as you chat. It reads from the SSD only when the card and RAM together are too small, which is much slower. Context goes up to 1m (the template sets 32k; Strata's own default for this model is 128k). Strata measured about 214 tokens per second writing with `Ultra` and 242 with `Compact` on an RTX 5090.
 
-With **Vision** on, the picture reader downloads too (1.62 GiB). On a card under 24 GB it runs on the processor; on 24 GB or more, on the card. The DMTP-5 draft layer (1.00 GiB) is off by default on NVIDIA and is downloaded only when drafting is turned on. RTX 20 and newer run it on the `latest-cuda13` image; a GTX 10, Tesla P40 or V100 on `latest-cuda12`. The Tesla P100 is not supported.
+With **Vision** on, the picture reader downloads too (1.62 GiB). On a card under 24 GB it runs on the processor; on 24 GB or more, on the card. The DMTP-5 draft layer (1.00 GiB) gives the same text token for token. In 0.2.35 it was off by default on NVIDIA; since 0.2.36 Strata turns it on by itself on RTX 50 cards of 16 GB or more, 24 GB RTX 30 and 40 cards and the V100, and leaves it off elsewhere, so leave **Drafting** on `auto`. The conversation memory grows with the chat, and **KV cache type** does not apply. RTX 20 and newer run it on the `latest-cuda13` image; a GTX 10, Tesla P40 or V100 on `latest-cuda12`. The Tesla P100 is not supported.
 
-The NemoChonk engine is not inside the 0.2.35 image, which bundles the other engines. The first start downloads it from Strata's signed feed (about 0.5 GB for CUDA 13, 0.75 GB for CUDA 12). It is kept inside the container, not in the Data folder, so an image update or a template edit, which recreate the container, probably download it again.
+The 0.2.35 image did not carry the NemoChonk engine: its first start downloaded it from Strata's signed feed (about 0.5 GB for CUDA 13, 0.75 GB for CUDA 12) into the container, so recreating the container downloaded it again. Since 0.2.36 the engine is inside the image. The model files come from Hugging Face (`strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata`), or ModelScope by the **Download source** setting.
 
-**The `UD-` names, `Q8_0`, `SQ-96` and `GSQ-RCO-IQ3_S` belong to several families.** `UD-Q4_K_XL`, for example, is a size of Qwen3.8, Qwen4, Qwen3.6 and Inkling-2-Mini; `Q8_0` of Qwen3.8, Qwen3.6 and Ornith; `SQ-96` of Ling-3.2-Air and Hy4-Flash; `GSQ-RCO-IQ3_S` of Qwen4 and Inkling-2-Mini. Set Model family as well as Model, or Strata picks for you.
+**The `UD-` names, `Q8_0`, `SQ-96` and `GSQ-RCO-IQ3_S` belong to several families.** `UD-Q4_K_XL`, for example, is a size of Qwen3.8, Qwen4, Qwen3.6 and Inkling-2-Mini; `Q8_0` of Qwen3.8, Qwen3.6 and Ornith; `SQ-96` of Ling-3.2-Air and Hy4-Flash; `GSQ-RCO-IQ3_S` of Qwen4 and Inkling-2-Mini; `Ultra` and `Compact` of Qwen4 and NemoChonk. Set Model family as well as Model, or Strata picks for you.
 
 **DeepSeek is no longer offered.** Strata stopped running DeepSeek models after 0.2.13. A container set to a DeepSeek model now stops at the start and says so: choose a Qwen model instead. The DeepSeek files (191–274 GB) stay in the Data folder until you delete them.
 
@@ -296,7 +296,9 @@ Since 0.2.33, the Qwen4 GGUF builds (`UD-` and `GSQ-RCO-`) use a calibrated expe
 
 0.2.34 is mostly work for AMD, Intel and Mac; it brings the 0.1.84 Qwen4 and Flash-Next engines and no change to the container's settings. For NVIDIA it fixes a saved Qwen4 Compact, Balanced or Ultra preset with **Parallel requests** of 2 or more, which answered one request at a time in 0.2.32 and 0.2.33. It also adds two opt-in **Engine settings**: `STRATA_REPEATABLE=1` gives the same answer to the same chat on every run when the model does not fit on the card (without it, the RAM free at the start decides where some experts run, which can change a few words), and `STRATA_KQP_CUDA_FAST=1` reads prompts faster with Q2_K and Q3_K expert layers, such as the GSQ-RCO K-quants, on RTX 30, 40 and 50 cards.
 
-The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.34-cuda13`.
+0.2.35 and 0.2.36 add NemoChonk-Nano-95B-A7B (above) and change none of the container's settings; the other engines are the same as in 0.2.34. 0.2.35 also fixes tool calls that came back as an empty answer when the model wrote one right after text in its reasoning (#10174), and makes the server say when the card is nearly full and requests may stall (#10201).
+
+The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.36-cuda13`.
 
 The engine is part of the image, so updating the container is what updates the engine; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
 
