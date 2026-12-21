@@ -124,7 +124,27 @@ For comparison, `UD-Q4_K_XL` scores 97.7% and Compact 94.6% on the same test. On
 
 Strata's app also offers a full-precision (BF16, 41 GB) word table for these builds and `GSQ-RCO-IQ3_S`. The Docker image has no setting for it, so this template uses the standard 8-bit table.
 
-The `Q2_K_XL` versions of these files exist too, but only for Intel Arc cards, so this template does not list them.
+Since 0.2.37 two more builds of this kind run on NVIDIA cards:
+
+| Model | What it is | Model file | Typical card |
+| --- | --- | ---: | --- |
+| `GSQ-RCO-Q2_K_XL` | ISTA-DASLab's 3.0 bits per weight K-quant mix, with its own draft layer (Intel Arc only before 0.2.37) | 14.5 GB | a 12 to 16 GB card |
+| `GSQ-RCO-Q4_K_S-abliterated` | Abiray's version of `GSQ-RCO-Q4_K_S`, changed to refuse less | 21.1 GB | a card of 24 GB or more |
+
+UkisAI's `Q2_K_XL` version is still for Intel Arc cards only, so this template does not list it.
+
+Also since 0.2.37, AtomicChat's uncensored Qwen4 (Uncensored v6) comes in eight GGUF sizes, offered on NVIDIA cards only. Each brings its own word table (IQ4_NL for the two smallest, Q5_1 up to `Q5_K_M`, Q8_0 above). The graphics memory column is what Strata plans for the whole build on the card; with less, the rest runs from RAM.
+
+| Model | Model file | Graphics memory to hold it all |
+| --- | ---: | ---: |
+| `AD-Uncensored-IQ2_XXS` | 11.6 GB | 14.8 GiB |
+| `AD-Uncensored-IQ2_XS` | 12.7 GB | 15.8 GiB |
+| `AD-Uncensored-IQ3_S` | 19.6 GB | 22.2 GiB |
+| `AD-Uncensored-IQ4_XS` | 22.6 GB | 25.1 GiB |
+| `AD-Uncensored-Q4_K_M` | 24.5 GB | 26.8 GiB |
+| `AD-Uncensored-Q5_K_M` | 28.3 GB | 30.3 GiB |
+| `AD-Uncensored-Q6_K` | 32.4 GB | 34.2 GiB |
+| `AD-Uncensored-Q8_0` | 38.2 GB | 39.6 GiB |
 
 `GSQ-RCO-IQ3_S` is also a size of Inkling-2-Mini, so set Model family to `qwen4-35b-a3b`. Strata measured them at roughly twice the speed of Compact on the same card (for example 418 against 217 tokens per second on an RTX 5090 Laptop).
 
@@ -146,7 +166,7 @@ These names are also sizes of other families, so set Model family to `qwen4-35b-
 
 The MTP draft layer makes answers faster without changing them. Qwen published a better one on 2026-12-07, and 0.2.29 uses it on every build: about 7% faster with identical answers. **Drafting** controls it: `auto` and `mtp` use it, `off` turns it off. Since 0.2.29, `dflash2` is an opt-in alternative on RTX 20 cards and newer (since 0.2.33 also the P40, P100 and V100, with the `latest-cuda12` tag): it downloads a 0.8 GB drafter once, is faster than MTP for code, JSON and tool calls (Strata measured 1.05× to 1.27×), and uses about 800 MB less card memory, but plain chat on Compact, Balanced and Ultra can be a little slower. On those three, 0.2.32 quietly used MTP even with `dflash2` chosen; 0.2.33 fixes it.
 
-The picture files (0.89 GB) always download with the model, and since 0.2.29 every build reads pictures when **Vision** is on. Since 0.2.31 a picture sent while another chat is still answering waits for a free slot instead of failing, and the API's `/v1/models` says the model reads pictures.
+The picture files (0.89 GB) always download with the model, and since 0.2.29 every build reads pictures when **Vision** is on. Since 0.2.37, **Vision** `on` runs the picture reader on the processor on an NVIDIA card under 23 GB (8 to 16 GB cards such as the RTX 5060 Ti), which leaves about 1.5 GB of graphics memory for the model; `gpu` still puts it on the card. Since 0.2.31 a picture sent while another chat is still answering waits for a free slot instead of failing, and the API's `/v1/models` says the model reads pictures.
 
 **Download source**, an advanced setting added with 0.2.31, chooses where the Qwen4-35B-A3B files come from: `auto` (the default) measures Hugging Face and ModelScope for a few seconds when a download starts and keeps Hugging Face unless ModelScope is at least 1.25 times faster; `huggingface` or `modelscope` picks one. The files are byte-for-byte the same and checked against the same SHA-256. ModelScope mostly helps from mainland China.
 
@@ -298,7 +318,9 @@ Since 0.2.33, the Qwen4 GGUF builds (`UD-` and `GSQ-RCO-`) use a calibrated expe
 
 0.2.35 and 0.2.36 add NemoChonk-Nano-95B-A7B (above) and change none of the container's settings; the other engines are the same as in 0.2.34. 0.2.35 also fixes tool calls that came back as an empty answer when the model wrote one right after text in its reasoning (#10174), and makes the server say when the card is nearly full and requests may stall (#10201).
 
-The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.36-cuda13`.
+0.2.37 rebuilds the Qwen4 engine (0.1.89) and changes none of the container's settings; NemoChonk and the other engines are unchanged. Strata measured Qwen4 faster on every NVIDIA card it tested, most of all where part of the model runs from RAM. DFlash2 now uses a full-precision selector on cards of 16 GB or more, which Strata measured at about 7% faster writing. Saved setups are refreshed once at the first start; your own settings are kept and nothing is downloaded. After this update, one start with **Tuning** `quick` and **Tune again** `1` is worth it.
+
+The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.37-cuda13`.
 
 The engine is part of the image, so updating the container is what updates the engine; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
 
