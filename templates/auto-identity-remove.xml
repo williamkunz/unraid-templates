@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Auto Identity Remove</Name>
+  <!-- auto-identity-remove publishes its own image for linux/amd64 and linux/arm64 at every
+  release, so there is no
+       build workflow here. latest follows the newest release; to stay on one release, change the tag to a
+  version
+       such as 2.2.0. The image's own default command is one opt-out pass that exits; Post Arguments
+  replaces it with
+       the web dashboard, which is the part that stays up. -->
+  <Repository>ghcr.io/stephenlthorn/auto-identity-remove:latest</Repository>
+  <Registry>https://github.com/stephenlthorn/auto-identity-remove/pkgs/container/auto-identity-remove</Registry>
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/williamkunz/unraid-templates/issues</Support>
+  <Project>https://github.com/stephenlthorn/auto-identity-remove</Project>
+  <Overview>auto-identity-remove removes your personal information from people-search sites and data
+    brokers: each run searches every broker for your name and state, finds your listing, fills and
+    submits the opt-out form, and keeps track of what it has removed so completed opt-outs are not
+    resubmitted. It covers 500+ sites. This template runs the project's web dashboard - a first-run
+    setup wizard, a run console with live output, a status board and monthly reports - and the
+    container stays up to serve it. The image's own default command is a single opt-out pass that
+    exits when done; this template replaces it with the dashboard (Post Arguments).
+
+    Requirements: no GPU and nothing special in the kernel. The image is large (Chromium and its
+    libraries, about a gigabyte). The dashboard itself is light; a run opens Chromium and wants
+    more, and on a server with about 2 GB of RAM set Low memory to 1 - the project's
+    docs/SYNOLOGY.md has measured numbers. CAPTCHA solving is done by CapSolver, a paid service
+    (about $0.001 a solve): the setup wizard asks for an API key from a CapSolver account. iMessage
+    notifications are macOS-only and do not apply here; email and webhook notifications work.
+
+    First start:
+    1. Set Dashboard user and Dashboard password. Both are required: the dashboard refuses to start
+    without a login, because it can edit personal data and start real opt-out runs. The password
+    must not be the example value change-me, which is refused too.
+    2. Apply, then run this once in the Unraid terminal, so the container's user (uid 1001) can
+    write the Data folder. Unraid creates it owned by nobody (99:100) and every write fails with
+    EACCES until then:
+    chown -R 1001:1001 /mnt/cache/appdata/auto-identity-remove
+    (use your own path if you changed Data).
+    3. Start the container and open the WebUI. The setup wizard asks for your name, state, email and
+    the CapSolver key, and saves config.json in the Data folder.
+    4. Start with Preview first: it fills the forms but submits nothing, and the run console shows
+    every step. A real run submits.
+
+    If the container stops at the start, the log says why: no login refuses the bind, and a Data
+    folder the container user cannot write fails with EACCES.
+
+    The Data folder holds everything the container keeps in one directory: config.json (your
+    identity and the CapSolver key), state.json (which brokers you have been removed from - losing
+    it resubmits every broker on the next run), run logs, audit reports and caches. It is full of
+    personal information: back it up and keep it off public shares. Mount the folder, never single
+    files into it: the app renames files inside it, and a single-file mount breaks its lock and
+    resume checkpoint.
+
+    Monthly runs: the dashboard's schedule buttons drive a systemd timer on the host, which a
+    container does not have, so start runs from the dashboard yourself, or automate one with the
+    User Scripts plugin, for example a monthly script:
+    docker exec Auto-Identity-Remove node bin/aidr.js run
+    A run already going holds a state lock and a second one stops cleanly. Report timestamps and the
+    schedule use the server's timezone: Unraid passes TZ to the container.
+
+    Updating: pull the new image and recreate the container from the Docker tab. The Data folder is
+    not part of the image, so config and history stay. A login changed in the dashboard's Admin tab
+    survives restarts but not a recreate: after an update, the Dashboard user and password above
+    apply again. To stay on one release, change the Repository tag to a version, such as 2.2.0.
+
+    Extra Parameters carry --init and --shm-size=512m. Without --init, node is PID 1 and docker stop
+    cannot reap the Chromium children, which leaves the state lock behind and wedges the next run;
+    Docker's default 64 MB /dev/shm is too small for Chromium's renderers (the app also passes
+    --disable-dev-shm-usage, so runs work without it, but slower).
+
+    Template and Unraid problems: the Support link. auto-identity-remove itself, its docs and the
+    NAS walkthrough with the measured memory numbers: the Project link.</Overview>
+  <Category>Tools:</Category>
+  <ExtraSearchTerms>privacy data broker opt-out people search personal information removal remove me
+    ccpa gdpr capsolver chromium playwright</ExtraSearchTerms>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/williamkunz/unraid-templates/main/templates/auto-identity-remove.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/williamkunz/unraid-templates/main/images/auto-identity-remove.png</Icon>
+  <License>MIT</License>
+  <!-- The init flag lets docker stop reap the Chromium children (without it the state lock is left
+  behind and the
+       next run wedges); 512m of shared memory is what Chromium's renderers want, per the project's
+  docker-compose.yml.
+       Post Arguments is the container command: the image's default (node watcher.js) is one opt-out pass
+  that exits. -->
+  <ExtraParams>--init --shm-size=512m</ExtraParams>
+  <PostArgs>node bin/aidr.js dashboard</PostArgs>
+
+  <Config Name="Dashboard port" Target="8080" Default="8080" Mode="tcp"
+    Description="The dashboard. Leave the container-side port at 8080: the app always listens there. Change the host-side port if 8080 is taken on the server."
+    Type="Port" Display="always" Required="true" Mask="false">8080
+  </Config>
+
+  <Config Name="Data" Target="/home/aidr" Default="/mnt/cache/appdata/auto-identity-remove"
+    Mode="rw"
+    Description="Everything the container keeps: config.json, state.json, run logs, audit reports and caches. Full of personal information - back it up and keep it off public shares. The container user is uid 1001: chown the folder to 1001:1001 once after install (see the Overview). Mount the folder, never single files into it."
+    Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/auto-identity-remove
+  </Config>
+
+  <Config Name="Dashboard user" Target="AIDR_USER" Default="admin" Mode=""
+    Description="The dashboard login. Required: with no login the dashboard refuses to start, since it can edit personal data and start real opt-out runs. Cannot contain a colon."
+    Type="Variable" Display="always" Required="true" Mask="false">admin
+  </Config>
+
+  <Config Name="Dashboard password" Target="AIDR_PASS" Default="" Mode=""
+    Description="Required, and not the example value change-me, which is refused. A login changed in the dashboard's Admin tab survives restarts but not a recreate; after an update, this password and Dashboard user apply again."
+    Type="Variable" Display="always" Required="true" Mask="true"></Config>
+
+  <Config Name="Bind address" Target="AIDR_HOST" Default="0.0.0.0" Mode=""
+    Description="Keep 0.0.0.0. 127.0.0.1 makes the dashboard reachable only from the server itself."
+    Type="Variable" Display="advanced" Required="false" Mask="false">0.0.0.0
+  </Config>
+
+  <Config Name="Low memory" Target="AIDR_LOW_MEMORY" Default="0|1" Mode=""
+    Description="1 on a server with about 2 GB of RAM: the run uses less memory at some cost in speed. See docs/SYNOLOGY.md in the project repository for measured numbers."
+    Type="Variable" Display="advanced" Required="true" Mask="false">0
+  </Config>
+
+  <Config Name="Config passphrase file" Target="AIDR_PASSPHRASE_FILE" Default="" Mode=""
+    Description="Optional, for an encrypted config (config.json.enc): put the passphrase on the first line of a 0600 file inside the Data folder and name it here, e.g. /home/aidr/aidr.passphrase. The dashboard and the runs need it to decrypt the config."
+    Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+
+  <Config Name="Home" Target="HOME" Default="/tmp" Mode=""
+    Description="Chromium's throwaway profile directory; keep /tmp, so broker-site cookies do not outlive a run."
+    Type="Variable" Display="advanced" Required="true" Mask="false">/tmp
+  </Config>
+</Container>
