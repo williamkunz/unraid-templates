@@ -240,11 +240,35 @@ Since 0.2.24, Tencent's own GGUF files of Hy4-Flash (AngelSlim's `Q4_K_M` with M
 
 `Ultra` and `Compact` are also Qwen4-35B-A3B sizes, so set Model family to `nemochonk`. The engine fills the card with the most-used experts, keeps the rest in RAM where the processor runs them, and moves experts between the two as you chat. It reads from the SSD only when the card and RAM together are too small, which is much slower. Context goes up to 1m (the template sets 32k; Strata's own default for this model is 128k). Strata measured about 214 tokens per second writing with `Ultra` and 242 with `Compact` on an RTX 5090.
 
-With **Vision** on, the picture reader downloads too (1.62 GiB). On a card under 24 GB it runs on the processor; on 24 GB or more, on the card. The DMTP-5 draft layer (1.00 GiB) gives the same text token for token. In 0.2.35 it was off by default on NVIDIA; since 0.2.36 Strata turns it on by itself on RTX 50 cards of 16 GB or more, 24 GB RTX 30 and 40 cards and the V100, and leaves it off elsewhere, so leave **Drafting** on `auto`. The conversation memory grows with the chat, and **KV cache type** does not apply. RTX 20 and newer run it on the `latest-cuda13` image; a GTX 10, Tesla P40 or V100 on `latest-cuda12`. The Tesla P100 is not supported.
+With **Vision** on, the picture reader downloads too (1.62 GiB). On a card under 24 GB it runs on the processor; on 24 GB or more, on the card. The DMTP-5 draft layer (1.00 GiB) gives the same text token for token. In 0.2.35 it was off by default on NVIDIA; since 0.2.36 Strata turns it on by itself on RTX 50 cards of 16 GB or more, 24 GB RTX 30 and 40 cards and the V100, and leaves it off elsewhere, so leave **Drafting** on `auto`. The conversation memory grows with the chat. **KV cache type** takes `bf16` (its default), `q8_0` (half the memory) and `q4_0`; any other value leaves `bf16`. RTX 20 and newer run it on the `latest-cuda13` image; a GTX 10, Tesla P40 or V100 on `latest-cuda12`. The Tesla P100 is not supported.
 
 The 0.2.35 image did not carry the NemoChonk engine: its first start downloaded it from Strata's signed feed (about 0.5 GB for CUDA 13, 0.75 GB for CUDA 12) into the container, so recreating the container downloaded it again. Since 0.2.36 the engine is inside the image. The model files come from Hugging Face (`strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata`), or ModelScope by the **Download source** setting.
 
-**The `UD-` names, `Q8_0`, `SQ-96` and `GSQ-RCO-IQ3_S` belong to several families.** `UD-Q4_K_XL`, for example, is a size of Qwen3.8, Qwen4, Qwen3.6 and Inkling-2-Mini; `Q8_0` of Qwen3.8, Qwen3.6 and Ornith; `SQ-96` of Ling-3.2-Air and Hy4-Flash; `GSQ-RCO-IQ3_S` of Qwen4 and Inkling-2-Mini; `Ultra` and `Compact` of Qwen4 and NemoChonk. Set Model family as well as Model, or Strata picks for you.
+**Meta Muse-Glimmer 1.5 30B**, new in Strata 0.2.38. Model family `glimmer`.
+
+| Model | What it is | Download | Card |
+| --- | --- | ---: | --- |
+| `GSQ-RCO-IQ2_XS` | ISTA-DASLab, 2.50 bits per weight (Strata's catalog: 95.9% recovery) | 11.0 GB | 12 GB |
+| `GSQ-RCO-IQ2_S` | ISTA-DASLab, 2.75 bits (98.1%) | 11.8 GB | 12 to 16 GB |
+| `GSQ-RCO-IQ3_XXS` | ISTA-DASLab, 3.00 bits (99.7%) | 12.6 GB | 16 GB |
+| `GSQ-RCO-IQ3_S` | ISTA-DASLab, 3.24 bits (98.8%) | 13.4 GB | 16 to 24 GB |
+| `NVFP4` | Unsloth, NVIDIA's 4-bit format, made for RTX 50 (98.9% top-1) | 16.4 GB | an RTX 50 of 20 GB or more |
+| `UD-Q4_K_XL` | Unsloth, 4-bit (98.8% top-1) | 15.7 GB | 20 to 24 GB |
+| `UD-IQ4_XS` | Unsloth, 4-bit, importance-weighted | 15.7 GB | 16 to 24 GB |
+| `INT4-Q4_K` | Meta's own 4-bit file | 15.7 GB | 20 to 24 GB |
+| `UD-Q5_K_XL` | Unsloth, 5-bit | 21.8 GB | 24 to 32 GB |
+| `UD-Q6_K_XL` | Unsloth, 6-bit, close to the full model (99.7% top-1) | 26.2 GB | 32 GB and up |
+| `Q8_0`, `BF16` | 8-bit and the full weights | 29.6 GB, 55.7 GB | 32 GB and up, or several cards |
+
+Unsloth's other files run too (`UD-Q5_K_L`, `UD-Q5_K_M`, `UD-Q3_K_XL`, `UD-IQ3_M`, `UD-IQ3_XXS`, `UD-Q2_K_XL`, `UD-IQ2_M`, `UD-IQ2_XS`, `UD-IQ2_XXS`, 10.7 to 19.8 GB). With **Model** blank Strata picks by card: `GSQ-RCO-IQ2_XS` under 15 GB, `GSQ-RCO-IQ3_XXS` from 15 GB, `GSQ-RCO-IQ3_S` from 19 GB, `UD-Q6_K_XL` from 30 GB. Most of these names are also sizes of other families, so set Model family to `glimmer`.
+
+Meta's DFlash-2 drafter (1.65 GB) downloads with the model and is on by default on cards of 12 GB or more (on a 12 GB card only with `GSQ-RCO-IQ2_XS`); it gives the same text token for token, so leave **Drafting** on `auto`. With **Vision** on, the picture reader downloads too (2.06 GB); on a card under 24 GB it runs on the processor, on 24 GB or more on the card. Context goes up to 1m (Strata's default for this model is 128k). **KV cache type** takes `auto` (its default), `fp16`, `q8_0`, `q5_0`, `q4_1`, `nvfp4` and `q4_0`; any other value, `int8` included, leaves `auto`. In normal chat and code Strata measured 58 to 64 tokens per second on an RTX 5060 Ti (`GSQ-RCO-IQ3_S`, `GSQ-RCO-IQ2_XS`) and 180 to 210 on an RTX 5090.
+
+RTX 20 and newer run it on the `latest-cuda13` image, the V100 on `latest-cuda12`; GTX 10 cards, the P40 and the P100 are not supported. On AMD the `rocm-gfx120x`, `rocm-gfx110x` and `rocm-gfx1151` images run it. The Intel Arc (`sycl`) image does not: Strata's feed has no Linux Intel engine for it yet.
+
+The 0.2.38 image does not carry the Glimmer engine. The first start downloads it from Strata's signed feed (about 0.58 GB for CUDA 13, 0.79 GB for CUDA 12) into the container, so recreating the container (an image update or a template edit) downloads it again. The model files come from Hugging Face (`ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF`, `unsloth/Muse-Glimmer-1.5-30B-GGUF` and `meta-models/Muse-Glimmer-1.5-30B-GGUF`).
+
+**The `UD-` names, `Q8_0`, `SQ-96` and the `GSQ-RCO-IQ` names belong to several families.** `UD-Q4_K_XL`, for example, is a size of Qwen3.8, Qwen4, Qwen3.6 and Inkling-2-Mini; `Q8_0` of Qwen3.8, Qwen3.6 and Ornith; `SQ-96` of Ling-3.2-Air and Hy4-Flash; `GSQ-RCO-IQ3_S` of Qwen4 and Inkling-2-Mini; `Ultra` and `Compact` of Qwen4 and NemoChonk; `GSQ-RCO-IQ2_S`, `GSQ-RCO-IQ3_XXS`, `NVFP4` and several `UD-` names of Muse-Glimmer too. Set Model family as well as Model, or Strata picks for you.
 
 **DeepSeek is no longer offered.** Strata stopped running DeepSeek models after 0.2.13. A container set to a DeepSeek model now stops at the start and says so: choose a Qwen model instead. The DeepSeek files (191–274 GB) stay in the Data folder until you delete them.
 
@@ -320,7 +344,9 @@ Since 0.2.33, the Qwen4 GGUF builds (`UD-` and `GSQ-RCO-`) use a calibrated expe
 
 0.2.37 rebuilds the Qwen4 engine (0.1.89) and changes none of the container's settings; NemoChonk and the other engines are unchanged. Strata measured Qwen4 faster on every NVIDIA card it tested, most of all where part of the model runs from RAM. DFlash2 now uses a full-precision selector on cards of 16 GB or more, which Strata measured at about 7% faster writing. Saved setups are refreshed once at the first start; your own settings are kept and nothing is downloaded. After this update, one start with **Tuning** `quick` and **Tune again** `1` is worth it.
 
-The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.37-cuda13`.
+0.2.38 adds Meta Muse-Glimmer 1.5 30B (above) and changes none of the container's settings; the Qwen4, NemoChonk and other engines are the same as in 0.2.37. It fixes a Qwen4 answer that opened with a code block right after the thinking, which could stay stuck in the reasoning instead of reaching the client. The template's **KV cache type** list gains the values NemoChonk and Muse-Glimmer take.
+
+The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.38-cuda13`.
 
 The engine is part of the image, so updating the container is what updates the engine; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
 
