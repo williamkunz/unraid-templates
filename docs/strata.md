@@ -370,11 +370,11 @@ Since 0.2.33, the Qwen4 GGUF builds (`UD-` and `GSQ-RCO-`) use a calibrated expe
 
 0.2.38 adds Meta Muse-Glimmer 1.5 30B (above) and changes none of the container's settings; the Qwen4, NemoChonk and other engines are the same as in 0.2.37. It fixes a Qwen4 answer that opened with a code block right after the thinking, which could stay stuck in the reasoning instead of reaching the client. The template's **KV cache type** list gains the values NemoChonk and Muse-Glimmer take.
 
-0.2.41 to 0.2.45 add the CHiPS builds, NemoChonk's GSQ-RCO files and Hy4.1-Flash (all above). None of the template's settings were renamed or removed.
+0.2.41 to 0.2.45 add the CHiPS builds, NemoChonk's GSQ-RCO files and Hy4.1-Flash (all above). None of the template's settings were renamed or removed. Two advanced ones are new, both off unless you set them: **Vision tokens** (`VISION_TOKENS`) raises or lowers the detail a picture is read at, and **Allow engine updates** (`ALLOW_ENGINE_UPDATE`) lets the container download a newer engine than the one in its image.
 
 The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.45-cuda13`.
 
-The engine is part of the image, so updating the container is what updates the engine; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
+The engine is part of the image, so updating the container is what updates the engine, unless you set **Allow engine updates** to `1`; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
 
 ## Credits and licence
 
