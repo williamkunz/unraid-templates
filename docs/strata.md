@@ -1,6 +1,6 @@
 # Strata for Unraid
 
-An Unraid Community Applications template for [Strata](https://github.com/Niko1221/Strata), which runs big AI models on consumer hardware. It keeps what fits on the graphics card and runs the rest from system RAM, so a model much larger than the card still answers at a usable speed. Its models include Qwen4-35B-A3B, Qwen3.8-Flash-Next and its variants, Qwen3.6-35B-A3B, Ornith-1.5-35B-A3B, inclusionAI Ling-3.2-Air, Inkling-2-Mini, Tencent Hy4-Flash and NemoChonk-Nano-95B-A7B. It serves an OpenAI- and Anthropic-compatible API, a chat page and a live monitor.
+An Unraid Community Applications template for [Strata](https://github.com/Niko1221/Strata), which runs big AI models on consumer hardware. It keeps what fits on the graphics card and runs the rest from system RAM, so a model much larger than the card still answers at a usable speed. Its models include Qwen4-35B-A3B, Qwen3.8-Flash-Next and its variants, Qwen3.6-35B-A3B, Ornith-1.5-35B-A3B, inclusionAI Ling-3.2-Air, Inkling-2-Mini, Tencent Hy4.1-Flash, NemoChonk-Nano-95B-A7B, Meta Muse-Glimmer 1.5 and DeepSeek-V4.1-Flash-1214. It serves an OpenAI- and Anthropic-compatible API, a chat page and a live monitor.
 
 Strata itself runs on NVIDIA, AMD, Intel and Apple hardware. This template is for **NVIDIA cards (CUDA) only**.
 
@@ -11,7 +11,7 @@ The template runs Strata's official image, `ghcr.io/niko1221/strata:latest-cuda1
 Search for **Strata** in the Apps tab. Before installing you need:
 
 - the **Nvidia Driver plugin** on driver 580 or newer, and an RTX 20/30/40/50 card. For a GTX 10, P100 or V100, or a driver from 575 to 579, change the Repository tag to `latest-cuda12`.
-- 32 GB of RAM or more for most models; more RAM allows a larger, better model ([Strata's model guide](https://github.com/Niko1221/Strata/blob/main/docs/MODELS.md)). Inkling-2-Mini runs on much less; Ling-3.2-Air and Hy4-Flash want 64 GB or more.
+- 32 GB of RAM or more for most models; more RAM allows a larger, better model ([Strata's model guide](https://github.com/Niko1221/Strata/blob/main/docs/MODELS.md)). Inkling-2-Mini runs on much less; Ling-3.2-Air wants 64 GB or more, Hy4.1-Flash 48 GB or more.
 - room for the model on an SSD pool, mapped as a direct pool path (`/mnt/cache/...`), not `/mnt/user`
 
 ### Choosing a model
@@ -219,17 +219,27 @@ Every build also downloads its DFlash 2 drafter (0.55 GB), which replaced DSpark
 
 Since 0.2.24 its conversation memory is FP8 on NVIDIA cards, which halves it: faster on long documents on RTX 50 cards, 1–2% slower on cards without FP8 hardware such as the RTX A6000. Inkling ignores the Qwen formats `int8` and `q4_0`, so with the template's default it uses FP8 and the log says so. Set **KV cache type** to `fp16` to get 0.2.23's exact answers.
 
-**Tencent Hy4-Flash**, a large model in Strata's own format. Model family `hy4-flash`. It reads pictures with a 0.93 GB file and drafts with DFly2.
+**Tencent Hy4.1-Flash**, a large model, in place of Hy4-Flash since 0.2.43. Model family `hy4-flash` (the name did not change). Strata downloads it from three makers (ISTA-DASLab and Xylolabs since 0.2.45):
 
-| Model | What it is | Download | Lookup shard | RAM Strata plans for |
-| --- | --- | ---: | ---: | --- |
-| `SQ-64` | the smallest, and the flagship size | 62.0 GB | 67.6 GB | 64 GB and a card of 8 GB or more |
-| `SQ-96` | closer to the full model | 89.6 GB | 67.6 GB | 96 GB |
-| `SQ-128` | the closest to the full model | 113.7 GB | 67.6 GB | 128 GB |
+| Model | Made by | Model file | Lookup table | Together | RAM Strata plans for |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `GSQ-RCO-IQ2_XXS` | ISTA-DASLab, 2.25 bits per weight | 44.4 GB | 126.7 GB | 171 GB | 48 GB |
+| `GSQ-RCO-IQ2_S` | ISTA-DASLab, 2.75 bits | 54.1 GB | 126.7 GB | 181 GB | 64 GB |
+| `GSQ-RCO-Q2_K_XL` | ISTA-DASLab, 3.0 bits | 58.9 GB | 126.7 GB | 186 GB | 64 GB |
+| `GSQ-RCO-Q3_K_S` | ISTA-DASLab, 3.5 bits | 68.7 GB | 126.7 GB | 195 GB | 80 GB |
+| `IQ2_CH` | AngelSlim, the smallest of its three | 62.7 GB | 63.4 GB | 126 GB | 64 GB |
+| `IQ2_AH` | AngelSlim, a balance of quality and size | 71.6 GB | 63.4 GB | 135 GB | 80 GB |
+| `Q4_K_M` | AngelSlim, the closest to the full model | 105.0 GB | 63.4 GB | 168 GB | 128 GB |
+| `IQ2_M` | Xylolabs (93.6% top-1) | 56.3 GB | 35.6 GB | 92 GB | 64 GB |
+| `IQ3_XXS` | Xylolabs (95.6%) | 64.9 GB | 35.6 GB | 101 GB | 64 GB |
+| `IQ3_S` | Xylolabs (96.7%) | 72.2 GB | 35.6 GB | 108 GB | 64 GB |
+| `IQ4_XS` | Xylolabs (96.8%) | 86.9 GB | 35.6 GB | 123 GB | 96 GB |
 
-Every size reads the same 67.6 GB lookup shard from the Data folder while it runs, so the folder needs the model and the shard together: 130 GB for `SQ-64`, up to 181 GB for `SQ-128`. That makes a direct pool path on an NVMe drive matter more here than anywhere else. Context goes up to 128k.
+Builds from the same maker share one lookup table, so a second one downloads only its model file. The table is read from the Data folder while the model runs, which makes a direct pool path on an NVMe drive matter more here than anywhere else. Setup also wants about 40 GB of free space beyond the download. Several of these names are also sizes of other families, so set Model family to `hy4-flash`.
 
-Since 0.2.24, Tencent's own GGUF files of Hy4-Flash (AngelSlim's `Q4_K_M` with MTP, 2 files, 165 GB) also run, on NVIDIA cards only. Strata does not download them: get them yourself, add a Path mapping for their folder, put the first file in **Existing model files** (for example `/models/<first file>.gguf`) and set Model family to `hy4-flash`. The full model needs about 128 GB of free RAM; a variant with 25% of its experts pruned needs less.
+The DFly2.1 drafter (0.91 GB) is on by default, so leave **Drafting** on `auto`. Pictures need 0.78 GB more; the picture reader runs on the processor on cards under 22 GB. **KV cache type** takes `int8` (the template's default) and `fp16`. Context goes up to 1m.
+
+**The older Hy4-Flash builds** `SQ-64`, `SQ-96` and `SQ-128` stay in the Model list for installs that already have the files. Strata no longer lists them for download, so choose one of the builds above for a new install. Their context goes up to 128k. The lookup table of the older Hy4-Flash GGUF files does not work with Hy4.1.
 
 **NemoChonk-Nano-95B-A7B**, new in Strata 0.2.35: a mixture-of-experts model with 95 billion parameters, 7 billion of them used per token. Model family `nemochonk`.
 
@@ -237,6 +247,18 @@ Since 0.2.24, Tencent's own GGUF files of Hy4-Flash (AngelSlim's `Q4_K_M` with M
 | --- | --- | ---: | ---: |
 | `Ultra` | the closest to the full model (Strata measured 97.4% top-1 agreement) | 47.22 GiB (50.7 GB) | about 47 GiB |
 | `Compact` | part of the experts re-coded to 3 and 2 bits, close to Ultra's quality (93.0%) | 35.53 GiB (38.1 GB) | about 40 GiB |
+
+Since 0.2.42 ISTA-DASLab's GSQ-RCO files run too, and are smaller:
+
+| Model | Quality Strata lists, against the full model | Download |
+| --- | ---: | ---: |
+| `GSQ-RCO-IQ3_S` | 99.9% | 40.0 GB |
+| `GSQ-RCO-IQ3_XXS` | 99.8% | 37.0 GB |
+| `GSQ-RCO-IQ2_S` | 98.7% | 34.1 GB |
+| `GSQ-RCO-IQ2_XS` | 95.0%, fits whole on a 32 GB card | 31.1 GB |
+| `GSQ-RCO-IQ2_XXS` | 95.8%, fits whole on a 32 GB card | 28.1 GB |
+
+Since 0.2.41 there are also `CHiPS-Ultra` and `CHiPS-Compact`, Kujirachan's abliterated versions of Ultra and Compact: the same sizes, changed to refuse less.
 
 `Ultra` and `Compact` are also Qwen4-35B-A3B sizes, so set Model family to `nemochonk`. The engine fills the card with the most-used experts, keeps the rest in RAM where the processor runs them, and moves experts between the two as you chat. It reads from the SSD only when the card and RAM together are too small, which is much slower. Context goes up to 1m (the template sets 32k; Strata's own default for this model is 128k). Strata measured about 214 tokens per second writing with `Ultra` and 242 with `Compact` on an RTX 5090.
 
@@ -262,15 +284,17 @@ The 0.2.35 image did not carry the NemoChonk engine: its first start downloaded 
 
 Unsloth's other files run too (`UD-Q5_K_L`, `UD-Q5_K_M`, `UD-Q3_K_XL`, `UD-IQ3_M`, `UD-IQ3_XXS`, `UD-Q2_K_XL`, `UD-IQ2_M`, `UD-IQ2_XS`, `UD-IQ2_XXS`, 10.7 to 19.8 GB). With **Model** blank Strata picks by card: `GSQ-RCO-IQ2_XS` under 15 GB, `GSQ-RCO-IQ3_XXS` from 15 GB, `GSQ-RCO-IQ3_S` from 19 GB, `UD-Q6_K_XL` from 30 GB. Most of these names are also sizes of other families, so set Model family to `glimmer`.
 
+Since 0.2.41 Kujirachan's abliterated versions, changed to refuse less, run too, in the same sizes: `GSQ-RCO-CHiPS-` followed by `IQ2_XS`, `IQ2_S`, `IQ3_XXS` or `IQ3_S`, and `CHiPS-` in front of the Unsloth names, `Q8_0`, `BF16` and `NVFP4`.
+
 Meta's DFlash-2 drafter (1.65 GB) downloads with the model and is on by default on cards of 12 GB or more (on a 12 GB card only with `GSQ-RCO-IQ2_XS`); it gives the same text token for token, so leave **Drafting** on `auto`. With **Vision** on, the picture reader downloads too (2.06 GB); on a card under 24 GB it runs on the processor, on 24 GB or more on the card. Context goes up to 1m (Strata's default for this model is 128k). **KV cache type** takes `auto` (its default), `fp16`, `q8_0`, `q5_0`, `q4_1`, `nvfp4` and `q4_0`; any other value, `int8` included, leaves `auto`. In normal chat and code Strata measured 58 to 64 tokens per second on an RTX 5060 Ti (`GSQ-RCO-IQ3_S`, `GSQ-RCO-IQ2_XS`) and 180 to 210 on an RTX 5090.
 
 RTX 20 and newer run it on the `latest-cuda13` image, the V100 on `latest-cuda12`; GTX 10 cards, the P40 and the P100 are not supported. On AMD the `rocm-gfx120x`, `rocm-gfx110x` and `rocm-gfx1151` images run it. The Intel Arc (`sycl`) image does not: Strata's feed has no Linux Intel engine for it yet.
 
-The 0.2.38 image does not carry the Glimmer engine. The first start downloads it from Strata's signed feed (about 0.58 GB for CUDA 13, 0.79 GB for CUDA 12) into the container, so recreating the container (an image update or a template edit) downloads it again. The model files come from Hugging Face (`ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF`, `unsloth/Muse-Glimmer-1.5-30B-GGUF` and `meta-models/Muse-Glimmer-1.5-30B-GGUF`).
+The Glimmer engine is part of the image since 0.2.40; the 0.2.38 image downloaded it at the first start. The model files come from Hugging Face (`ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF`, `unsloth/Muse-Glimmer-1.5-30B-GGUF` and `meta-models/Muse-Glimmer-1.5-30B-GGUF`).
 
-**The `UD-` names, `Q8_0`, `SQ-96` and the `GSQ-RCO-IQ` names belong to several families.** `UD-Q4_K_XL`, for example, is a size of Qwen3.8, Qwen4, Qwen3.6 and Inkling-2-Mini; `Q8_0` of Qwen3.8, Qwen3.6 and Ornith; `SQ-96` of Ling-3.2-Air and Hy4-Flash; `GSQ-RCO-IQ3_S` of Qwen4 and Inkling-2-Mini; `Ultra` and `Compact` of Qwen4 and NemoChonk; `GSQ-RCO-IQ2_S`, `GSQ-RCO-IQ3_XXS`, `NVFP4` and several `UD-` names of Muse-Glimmer too. Set Model family as well as Model, or Strata picks for you.
+**The `UD-` names, `Q8_0`, `SQ-96` and the `GSQ-RCO-IQ` names belong to several families.** `UD-Q4_K_XL`, for example, is a size of Qwen3.8, Qwen4, Qwen3.6 and Inkling-2-Mini; `Q8_0` of Qwen3.8, Qwen3.6 and Ornith; `SQ-96` of Ling-3.2-Air and the older Hy4-Flash; `Q4_K_M` of Ornith and Hy4.1-Flash; `IQ3_XXS` and `IQ3_S` of Qwen3.8 and Hy4.1-Flash; `GSQ-RCO-IQ3_S` of Qwen4, Inkling-2-Mini and NemoChonk; `Ultra` and `Compact` of Qwen4 and NemoChonk; `GSQ-RCO-IQ2_S`, `GSQ-RCO-IQ3_XXS`, `NVFP4` and several `UD-` names of Muse-Glimmer too. Set Model family as well as Model, or Strata picks for you.
 
-**DeepSeek is no longer offered.** Strata stopped running DeepSeek models after 0.2.13. A container set to a DeepSeek model now stops at the start and says so: choose a Qwen model instead. The DeepSeek files (191–274 GB) stay in the Data folder until you delete them.
+**DeepSeek-V4.1-Flash-1214**, back since Strata 0.2.39 and the largest model here. Model family `deepseek41`: `GSQ-RCO-IQ1_S` 96.7 GB (the default), `GSQ-RCO-IQ1_M` 112.7 GB, `GSQ-RCO-IQ2_XXS` 129.3 GB, plus a lookup table of about 111 GB. It runs from a 12 GB card. The DeepSeek models Strata ran up to 0.2.13 are still not supported: a container set to one stops at the start and says so, and their files (191–274 GB) stay in the Data folder until you delete them.
 
 ### First start
 
@@ -346,7 +370,9 @@ Since 0.2.33, the Qwen4 GGUF builds (`UD-` and `GSQ-RCO-`) use a calibrated expe
 
 0.2.38 adds Meta Muse-Glimmer 1.5 30B (above) and changes none of the container's settings; the Qwen4, NemoChonk and other engines are the same as in 0.2.37. It fixes a Qwen4 answer that opened with a code block right after the thinking, which could stay stuck in the reasoning instead of reaching the client. The template's **KV cache type** list gains the values NemoChonk and Muse-Glimmer take.
 
-The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.38-cuda13`.
+0.2.41 to 0.2.45 add the CHiPS builds, NemoChonk's GSQ-RCO files and Hy4.1-Flash (all above). None of the template's settings were renamed or removed.
+
+The template follows `latest-cuda13`, which Strata's maintainer moves to each new release when its image is published. Unraid shows the update on the Docker tab. To stay on one release, change the tag to a version such as `0.2.45-cuda13`.
 
 The engine is part of the image, so updating the container is what updates the engine; `strata update` inside it is not the way. A new engine can make an old tuning result less useful, so after a big jump it is worth one start with **Tuning** `quick` and **Tune again** `1`, then setting Tune again back to `0`.
 
